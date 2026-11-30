@@ -25,7 +25,8 @@
   in `docs/adr/NNNN-title.md`.
 - **Versions.** In the other documents, "v1" means *the first usable release*.
   Tag it **`v0.1.0`**. Keep `v1.0.0`, which carries Go's compatibility promise,
-  until a real application has proven the API; you decide when.
+  until Confab uses cfgx's whole surface with no open bug or contradiction
+  finding against it ([neozp D2](https://github.com/epistemer/neozp/blob/main/docs/decisions.md)); you decide when.
 - **Sizes.** S is up to 1 day, M is 2–3 days, L is about 1 week, for one
   developer working without AI help. They're for sequencing work, not for
   promising dates.
