@@ -117,7 +117,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -275,7 +274,12 @@ func inject(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	defer db.Close()
-	rec, _ := json.Marshal(map[string]any{"value": args[1], "updated_at": time.Now().UTC(), "updated_by": "inject"})
+	// Format 2's record (cfgx.store.v1.Record) by hand, so the app needs no
+	// protobuf: field 1 is the value's text, field 4 who wrote it. Both
+	// are shorter than 128 bytes, so each length is one byte.
+	rec := append([]byte{0x0a, byte(len(args[1]))}, args[1]...)
+	rec = append(rec, 0x22, byte(len("inject")))
+	rec = append(rec, "inject"...)
 	return db.Update(func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte("cfgx")).Bucket([]byte("settings")).Put([]byte(args[0]), rec)
 	})

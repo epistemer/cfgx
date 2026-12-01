@@ -1,0 +1,79 @@
+package store
+
+// Copied into a checkout of cfgx v0.3.1 by regen.sh. It writes a store with
+// the release that stores records as JSON (format 1) and dumps the raw
+// buckets, so the upgrade test starts from bytes cfgx really wrote.
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	bolt "go.etcd.io/bbolt"
+
+	"github.com/epistemer/cfgx/internal/storage"
+)
+
+func TestDumpV1(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "s.db")
+	b, err := Open(path, storage.Options{Timeout: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A zone offset, to see it kept; a nanosecond; a year 9999 time.
+	zone := time.FixedZone("EET", 2*3600)
+	t1 := time.Date(2026, 11, 10, 9, 30, 15, 123456789, zone)
+	t2 := time.Date(2026, 11, 11, 0, 0, 0, 0, time.UTC)
+	t3 := time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
+	set := func(key, v string, epoch int, at time.Time, by, reason string) storage.Change {
+		r := storage.Record{Raw: v, Epoch: epoch, UpdatedAt: at, UpdatedBy: by, Reason: reason}
+		return storage.Change{Key: key, Record: &r, History: r}
+	}
+	for _, cs := range [][]storage.Change{
+		{set("rate.limit", "100", 0, t1, "admin", "first"), set("mail.from", "a@example.com", 2, t2, "", "")},
+		{set("rate.limit", "250", 1, t2, "ops", "raised"), set("naughty.é", "café \"quoted\" ☃", 0, t3, "x", "")},
+		{{Key: "mail.from", History: storage.Record{UpdatedAt: t2, UpdatedBy: "ops", Reset: true}}},
+		{set("empty", "", 0, time.Time{}, "", "")},
+	} {
+		if err := b.Apply(cs); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.Close()
+
+	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: time.Second, ReadOnly: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	type dump struct {
+		Format   string              `json:"format"`
+		Settings map[string][]byte   `json:"settings"`
+		History  map[string][][2][]byte `json:"history"`
+	}
+	d := dump{Settings: map[string][]byte{}, History: map[string][][2][]byte{}}
+	err = db.View(func(tx *bolt.Tx) error {
+		root := tx.Bucket([]byte("cfgx"))
+		d.Format = string(root.Bucket([]byte("meta")).Get([]byte("format")))
+		root.Bucket([]byte("settings")).ForEach(func(k, v []byte) error {
+			d.Settings[string(k)] = append([]byte(nil), v...)
+			return nil
+		})
+		hs := root.Bucket([]byte("history"))
+		return hs.ForEach(func(k, _ []byte) error {
+			return hs.Bucket(k).ForEach(func(sk, v []byte) error {
+				d.History[string(k)] = append(d.History[string(k)], [2][]byte{append([]byte(nil), sk...), append([]byte(nil), v...)})
+				return nil
+			})
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := json.MarshalIndent(d, "", "  ")
+	if err := os.WriteFile(os.Getenv("DUMP_OUT"), append(out, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
