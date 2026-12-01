@@ -268,3 +268,111 @@ func FuzzDecode(f *testing.F) {
 		decodeLegacy(b)
 	})
 }
+
+func TestDecodeLegacyIsStrict(t *testing.T) {
+	for _, in := range []string{`null`, `{}`, `{"host":"db","port":5432}`, `{"val":"foo"}`, `{"value":"x"} {}`, `{"value":"x","extra":1}`, ``, `[]`} {
+		if r, err := decodeLegacy([]byte(in)); err == nil {
+			t.Errorf("decodeLegacy(%s) = %+v, nil", in, r)
+		}
+	}
+	r, err := decodeLegacy([]byte(`{"value":"","updated_at":"2026-11-10T09:30:00+02:00"}`))
+	if err != nil || r.UpdatedAt.Location() != time.UTC || r.UpdatedAt.Hour() != 7 {
+		t.Errorf("%+v, %v; want UTC", r, err)
+	}
+	if r, _ := decodeLegacy([]byte(`{"value":"","updated_at":"0001-01-01T02:00:00+02:00"}`)); r.UpdatedAt != (time.Time{}) {
+		t.Errorf("zero instant in another zone = %#v", r.UpdatedAt)
+	}
+}
+
+func TestEncodeRefusesATimeItCannotReadBack(t *testing.T) {
+	for _, at := range []time.Time{
+		time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC),
+		time.Date(9999, 12, 31, 23, 59, 59, 0, time.FixedZone("", -5*3600)), // 10000-01-01T04:59:59Z
+		time.Date(1, 1, 1, 0, 0, 0, 0, time.FixedZone("", 2*3600)),          // year 0 in UTC
+	} {
+		if _, err := encode(storage.Record{UpdatedAt: at}); err == nil {
+			t.Errorf("encode(%v) succeeded; it wouldn't read back", at)
+		}
+	}
+}
+
+func TestApplyRefusesInvalidUTF8(t *testing.T) {
+	b := open(t, filepath.Join(t.TempDir(), "s.db"), storage.Options{Timeout: time.Second})
+	r := storage.Record{Raw: "a\xffb", UpdatedAt: time.Now()}
+	if err := b.Apply([]storage.Change{{Key: "k", Record: &r, History: r}}); err == nil {
+		t.Error("a value that isn't UTF-8 was stored")
+	}
+	if recs, _, _ := b.Records(); len(recs) != 0 {
+		t.Errorf("records = %v after a refused write", recs)
+	}
+}
+
+func TestUpgradeV1TimeFormat2CannotHold(t *testing.T) {
+	// A format 1 record whose instant is outside years 1 to 9999 in UTC
+	// (9999-12-31T23:59:59-05:00 is in year 10000): the upgrade fails, and
+	// as a history entry it is dropped.
+	f := loadFixture(t)
+	bad := []byte(`{"value":"9","updated_at":"9999-12-31T23:59:59-05:00"}`)
+	path := writeV1(t, f, func(tx *bolt.Tx) {
+		h := tx.Bucket(rootBucket).Bucket(historyBucket).Bucket([]byte("rate.limit"))
+		seq, _ := h.NextSequence()
+		h.Put(seqKey(seq), bad)
+	})
+	b := open(t, path, storage.Options{Timeout: time.Second})
+	checkUpgraded(t, b)
+	path = writeV1(t, f, func(tx *bolt.Tx) {
+		tx.Bucket(rootBucket).Bucket(settingsBucket).Put([]byte("zzz"), bad)
+	})
+	if _, err := Open(path, storage.Options{Timeout: time.Second}); err == nil || !strings.Contains(err.Error(), `"zzz"`) {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestNestedBucketsAreNotRecords(t *testing.T) {
+	// In format 2, protobuf would read a nested bucket's nil value as an
+	// empty record.
+	path := filepath.Join(t.TempDir(), "s.db")
+	b := open(t, path, storage.Options{Timeout: time.Second})
+	r := storage.Record{Raw: "1", UpdatedAt: time.Now()}
+	if err := b.Apply([]storage.Change{{Key: "k", Record: &r, History: r}}); err != nil {
+		t.Fatal(err)
+	}
+	err := b.(*boltBackend).DB().Update(func(tx *bolt.Tx) error {
+		root := tx.Bucket(rootBucket)
+		if _, err := root.Bucket(settingsBucket).CreateBucket([]byte("nested")); err != nil {
+			return err
+		}
+		_, err := root.Bucket(historyBucket).Bucket([]byte("k")).CreateBucket([]byte("nested"))
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recs, bad, _ := b.Records()
+	if len(recs) != 1 || bad["nested"] == nil {
+		t.Errorf("records %v, bad %v", recs, bad)
+	}
+	if h, _ := b.History("k", 0); len(h) != 1 {
+		t.Errorf("history = %v", h)
+	}
+}
+
+func TestV1UpgradeLeavesBucketsInHistoryAlone(t *testing.T) {
+	path := writeV1(t, loadFixture(t), func(tx *bolt.Tx) {
+		tx.Bucket(rootBucket).Bucket(historyBucket).Bucket([]byte("rate.limit")).CreateBucket([]byte("nested"))
+	})
+	checkUpgraded(t, open(t, path, storage.Options{Timeout: time.Second}))
+}
+
+func TestRecordsWithoutAFormatAreRefused(t *testing.T) {
+	f := loadFixture(t)
+	path := writeV1(t, f, func(tx *bolt.Tx) {
+		tx.Bucket(rootBucket).Bucket(metaBucket).Delete(formatKey)
+	})
+	if _, err := Open(path, storage.Options{Timeout: time.Second}); err == nil || !strings.Contains(err.Error(), "no format") {
+		t.Errorf("read-write: %v", err)
+	}
+	if _, err := Open(path, storage.Options{Timeout: time.Second, ReadOnly: true}); err == nil || !strings.Contains(err.Error(), "no format") {
+		t.Errorf("read-only: %v", err)
+	}
+}

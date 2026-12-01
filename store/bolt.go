@@ -78,6 +78,11 @@ func (b *boltBackend) init(tx *bolt.Tx) error {
 	}
 	meta := root.Bucket(metaBucket)
 	if meta.Get(formatKey) == nil {
+		// A file that has records but no format wasn't written by cfgx
+		// (cfgx writes both in one transaction): don't guess its format.
+		if populated(root) {
+			return errors.New("the store has records but no format; it wasn't written by cfgx, or is damaged")
+		}
 		return meta.Put(formatKey, []byte(strconv.Itoa(formatVersion)))
 	}
 	if err := b.checkFormat(tx); err != nil {
@@ -92,6 +97,21 @@ func (b *boltBackend) init(tx *bolt.Tx) error {
 	return nil
 }
 
+// populated says whether the store holds any record or history.
+func populated(root *bolt.Bucket) bool {
+	if s := root.Bucket(settingsBucket); s != nil {
+		if k, _ := s.Cursor().First(); k != nil {
+			return true
+		}
+	}
+	if h := root.Bucket(historyBucket); h != nil {
+		if k, _ := h.Cursor().First(); k != nil {
+			return true
+		}
+	}
+	return false
+}
+
 // checkFormat reads the file's format into b.format, and refuses one it
 // can't read.
 func (b *boltBackend) checkFormat(tx *bolt.Tx) error {
@@ -102,6 +122,9 @@ func (b *boltBackend) checkFormat(tx *bolt.Tx) error {
 	meta := root.Bucket(metaBucket)
 	if meta == nil {
 		return nil
+	}
+	if meta.Get(formatKey) == nil && populated(root) {
+		return errors.New("the store has records but no format; it wasn't written by cfgx, or is damaged")
 	}
 	if v := meta.Get(formatKey); v != nil {
 		n, err := strconv.Atoi(string(v))
@@ -128,8 +151,9 @@ func (b *boltBackend) Records() (map[string]storage.Record, map[string]error, er
 		if s == nil {
 			return nil
 		}
+		read := codec(b.format)
 		return s.ForEach(func(k, v []byte) error {
-			r, err := codec(b.format)(v)
+			r, err := decodeValue(read, v)
 			if err != nil {
 				bad[string(k)] = fmt.Errorf("can't decode the stored record: %v", err)
 				return nil
@@ -139,6 +163,15 @@ func (b *boltBackend) Records() (map[string]storage.Record, map[string]error, er
 		})
 	})
 	return recs, bad, err
+}
+
+// decodeValue decodes a stored value. A nil value is a nested bucket, not a
+// record: protobuf would read it as an empty one.
+func decodeValue(decode func([]byte) (storage.Record, error), v []byte) (storage.Record, error) {
+	if v == nil {
+		return storage.Record{}, errors.New("a bucket where a record was expected")
+	}
+	return decode(v)
 }
 
 func (b *boltBackend) Apply(changes []storage.Change) error {
@@ -230,9 +263,10 @@ func (b *boltBackend) History(key string, limit int) ([]storage.Record, error) {
 		if h == nil {
 			return nil
 		}
+		read := codec(b.format)
 		c := h.Cursor()
 		for k, v := c.Last(); k != nil && (limit <= 0 || len(out) < limit); k, v = c.Prev() {
-			r, err := codec(b.format)(v)
+			r, err := decodeValue(read, v)
 			if err != nil {
 				continue // an entry that doesn't decode isn't history
 			}

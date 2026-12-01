@@ -1,7 +1,11 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -23,6 +27,12 @@ func encode(r storage.Record) ([]byte, error) {
 	}
 	if !r.UpdatedAt.IsZero() {
 		m.UpdatedAt = timestamppb.New(r.UpdatedAt)
+		// protobuf's Timestamp holds the years 1 to 9999 in UTC. Marshal
+		// doesn't check that, and decode does, so check it here: a record
+		// that is stored must be one that reads back.
+		if err := m.UpdatedAt.CheckValid(); err != nil {
+			return nil, fmt.Errorf("the time %v can't be stored: %w", r.UpdatedAt, err)
+		}
 	}
 	return proto.Marshal(m)
 }
@@ -51,9 +61,11 @@ func decode(b []byte) (storage.Record, error) {
 
 // legacyRecord is format 1's record, as JSON. It is frozen: format 1 files
 // are read through it, read-only or while upgrading, and its shape must not
-// follow storage.Record.
+// follow storage.Record. A format 1 record always has a value, so the
+// pointer tells a record from any other JSON (null, {}, an object of
+// someone else's).
 type legacyRecord struct {
-	Raw       string    `json:"value"`
+	Raw       *string   `json:"value"`
 	Epoch     int       `json:"epoch,omitempty"`
 	UpdatedAt time.Time `json:"updated_at"`
 	UpdatedBy string    `json:"updated_by,omitempty"`
@@ -61,19 +73,36 @@ type legacyRecord struct {
 	Reset     bool      `json:"reset,omitempty"`
 }
 
-// decodeLegacy reads a record of format 1.
+// decodeLegacy reads a record of format 1. It is strict: unknown fields,
+// trailing data, and JSON without a value aren't cfgx's records.
 func decodeLegacy(b []byte) (storage.Record, error) {
 	var l legacyRecord
-	if err := json.Unmarshal(b, &l); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&l); err != nil {
 		return storage.Record{}, err
 	}
-	return storage.Record{Raw: l.Raw, Epoch: l.Epoch, UpdatedAt: l.UpdatedAt, UpdatedBy: l.UpdatedBy, Reason: l.Reason, Reset: l.Reset}, nil
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return storage.Record{}, errors.New("data after the record")
+	}
+	if l.Raw == nil {
+		return storage.Record{}, errors.New("no value")
+	}
+	// Times read back in UTC, as format 2's do.
+	at := l.UpdatedAt.UTC()
+	if at.IsZero() {
+		at = time.Time{}
+	}
+	return storage.Record{Raw: *l.Raw, Epoch: l.Epoch, UpdatedAt: at, UpdatedBy: l.UpdatedBy, Reason: l.Reason, Reset: l.Reset}, nil
 }
 
 // codec is how a file's records are read: by its format.
 func codec(format int) func([]byte) (storage.Record, error) {
-	if format == 1 {
+	switch format {
+	case 1:
 		return decodeLegacy
+	case 2:
+		return decode
 	}
-	return decode
+	panic(fmt.Sprintf("cfgx store: no reader for format %d (a cfgx bug)", format))
 }

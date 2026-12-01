@@ -64,6 +64,26 @@ records' type, `internal/storage.Record`, is internal.
    value may be the empty string). protobuf's decoder rejects what isn't
    wire format, and `FuzzDecode` checks it never panics.
 
+7. **Edges, from the cross-model review of the PR.**
+   - A format 1 record is read strictly: it must have a `value`, no
+     unknown field and nothing after it, so `null`, `{}` and an object of
+     someone else's fail the upgrade instead of becoming an empty record.
+   - `Timestamp` holds the years 1 to 9999 in UTC, and `Marshal` doesn't
+     check that. `encode` does, so what is stored always reads back. A
+     time outside it, such as `9999-12-31T23:59:59-05:00`, makes a write
+     fail; in the upgrade it fails on a current record and drops a
+     history entry.
+   - protobuf's `string` must be UTF-8, where `json.Marshal` replaced bad
+     bytes. A value, `By` or `Reason` that isn't UTF-8 makes a write fail,
+     rather than being changed on the way in.
+   - A nested bucket is not a record (a nil value, which protobuf would
+     read as an empty record): `Records` reports it as bad, `History` skips
+     it, and the upgrade leaves history's alone.
+   - A file with records but no `meta/format` is refused, read-write and
+     read-only: cfgx writes both in one transaction, so it isn't cfgx's.
+   - Format 1 times read back in UTC too, so a read-only open and an
+     upgraded one agree.
+
 ## Alternatives
 
 - **Keep JSON.** It stays readable with bbolt tools, but it is the one

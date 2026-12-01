@@ -30,7 +30,7 @@ func upgradeV1(root *bolt.Bucket) error {
 		}
 		b, err := encode(r)
 		if err != nil {
-			return err
+			return fmt.Errorf("the record of %q can't be stored in format 2 (%v); move the file aside", k, err)
 		}
 		rewrite = append(rewrite, kv{append([]byte(nil), k...), b})
 		return nil
@@ -45,10 +45,8 @@ func upgradeV1(root *bolt.Bucket) error {
 	}
 
 	var keys [][]byte
-	if err := history.ForEach(func(k, v []byte) error {
-		if v == nil { // a nested bucket: one key's history
-			keys = append(keys, append([]byte(nil), k...))
-		}
+	if err := history.ForEachBucket(func(k []byte) error {
+		keys = append(keys, append([]byte(nil), k...))
 		return nil
 	}); err != nil {
 		return err
@@ -57,6 +55,9 @@ func upgradeV1(root *bolt.Bucket) error {
 		h := history.Bucket(key)
 		var entries, drop []kv
 		if err := h.ForEach(func(k, v []byte) error {
+			if v == nil { // a bucket the app made: not an entry, left alone
+				return nil
+			}
 			k = append([]byte(nil), k...)
 			r, err := decodeLegacy(v)
 			if err != nil {
@@ -64,8 +65,9 @@ func upgradeV1(root *bolt.Bucket) error {
 				return nil
 			}
 			b, err := encode(r)
-			if err != nil {
-				return err
+			if err != nil { // a time format 2 can't hold: not history either
+				drop = append(drop, kv{k: k})
+				return nil
 			}
 			entries = append(entries, kv{k, b})
 			return nil
