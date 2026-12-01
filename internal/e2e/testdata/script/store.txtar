@@ -36,7 +36,7 @@ exists other.db
 exec ./app$exe serve --hold 5s &
 sleep 1s
 ! exec ./app$exe serve
-stderr 'data[/\\]app.db: store is held by a running process; change settings through the application'
+stderr 'data[/\\]app.db: store is held by a running process; stop it, or change settings through the application'
 exec ./app$exe config explain
 stderr '^warning: showing values without the store: .*store is held by a running process'
 stdout '^rate.limit\s+100\s+default'

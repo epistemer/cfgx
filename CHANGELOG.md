@@ -4,6 +4,16 @@ All notable changes to cfgx are listed here. Versions follow
 [semantic versioning](https://semver.org). Until v1.0.0, a minor release
 may change the API; the changes will be listed here.
 
+## v0.4.1 (2026-12-01)
+
+### Changed
+
+- `storage.ErrLocked` says both ways out: "store is held by a running
+  process; stop it, or change settings through the application". The first
+  half is unchanged, so a match on "store is held by a running process" still
+  holds. The old text was written for `config set`; a second command such as
+  an app's `seed` has to wait for the server to stop (Confab's F45).
+
 ## v0.4.0 (2026-12-01)
 
 ### Changed
