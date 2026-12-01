@@ -77,8 +77,9 @@ Three Go packages ship with cfgx:
 | `cfgx/store` | generated code, only when the schema declares a store; your admin code | the built-in bbolt store and its admin API (§7.3) |
 
 `cfgx` itself is dependency-light: its only third-party runtime deps are cobra,
-pflag and the file-format parsers. bbolt comes in through `cfgx/store`, so only
-programs whose schema declares a store link it.
+pflag and the file-format parsers. bbolt and protobuf (for the store's records)
+come in through `cfgx/store`, so only programs whose schema declares a store
+link them.
 
 ---
 
@@ -927,3 +928,4 @@ warning: database.ssl_mode is deprecated, use database.sslmode (config.yaml:9:3)
 | 2026-11-24 | **A15.** `cfgx.Problem` gets `Err error`: the error the key's `Validate` function returned, unchanged, so a settings page can show a translated, public error on the right field. `Message` stays `Err.Error()`. nil for every problem cfgx finds itself (§7.4). `cfgx.Errors` gets no `Unwrap` (question C1b, answered no). From Confab iteration 1, finding F12 (question C1). Direction chosen by epistemer on 2026-11-24; the field's name and when it is set proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
 | 2026-11-24 | **A16.** With `App.Labels`, an `Enum` whose Go type has a `Label()` method (value receiver, no parameters, one result) gets no `settings.<key>.<value>` labels; the key's own label stays (§3.2, §5.5; [ADR 0009](adr/0009-enum-labels-from-the-type.md)). Reverses A14 for that case. `store.KeyInfo` doesn't list the typed values (question C2b, answered no). From Confab iteration 1, finding F3 (question C2). Direction chosen by epistemer on 2026-11-24; the structural test proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
 | 2026-11-24 | **A17.** `cfgx init -name <app>` names the app: the program, the cobra command, the config file, the generated artifacts and the env prefix. It defaults to the module path's last element, as before. A `-name` must be lower-case letters, digits and single dashes, starting with a letter, or init refuses it (§9). `go build .` still names a binary after the module path, so init builds with `-o <app>` and the README says so. From Confab iteration 1, finding F1 (question C3). Direction chosen by epistemer on 2026-11-24; the flag and its rule proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
+| 2026-12-01 | **A18.** The store's records are protobuf, not JSON (`meta/format` 2; a read-write `Open` upgrades a format 1 file in place, whole or not at all; a read-only one reads format 1 as it is), and `google.golang.org/protobuf` joins bbolt as a dependency of `cfgx/store` only (§2, §7.3; [ADR 0010](adr/0010-protobuf-records.md)). No exported name or signature changes. Applies epistemer's rule for binary serialization, found missing by the progress report of 2026-11-29 (§5.4); decided by Claude under ownership.md. | Clarification, no interface change |

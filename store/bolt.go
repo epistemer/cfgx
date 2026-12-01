@@ -3,7 +3,6 @@ package store
 import (
 	"bytes"
 	"encoding/binary"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -26,8 +25,9 @@ var (
 	formatKey      = []byte("format")
 )
 
-// formatVersion is the layout's version, kept in meta.
-const formatVersion = 1
+// formatVersion is the layout's version, kept in meta. Format 1 stored
+// records as JSON; format 2 stores them as protobuf (ADR 0010).
+const formatVersion = 2
 
 // Open is the storage.Opener for bbolt files. Generated code passes it to
 // the engine when the schema declares App.Store.
@@ -44,7 +44,7 @@ func Open(path string, o storage.Options) (storage.Backend, error) {
 	if err != nil {
 		return nil, fmt.Errorf("opening the store %s: %w", path, err)
 	}
-	b := &boltBackend{db: db}
+	b := &boltBackend{db: db, format: formatVersion}
 	if !o.ReadOnly {
 		if err := db.Update(b.init); err != nil {
 			db.Close()
@@ -57,7 +57,13 @@ func Open(path string, o storage.Options) (storage.Backend, error) {
 	return b, nil
 }
 
-type boltBackend struct{ db *bolt.DB }
+type boltBackend struct {
+	db *bolt.DB
+	// format is the layout the records are read in. It is formatVersion
+	// after a read-write Open, which upgrades older files, and the file's
+	// own format after a read-only one, which can't.
+	format int
+}
 
 // init creates the buckets and records the format, or checks it.
 func (b *boltBackend) init(tx *bolt.Tx) error {
@@ -74,9 +80,20 @@ func (b *boltBackend) init(tx *bolt.Tx) error {
 	if meta.Get(formatKey) == nil {
 		return meta.Put(formatKey, []byte(strconv.Itoa(formatVersion)))
 	}
-	return b.checkFormat(tx)
+	if err := b.checkFormat(tx); err != nil {
+		return err
+	}
+	if b.format == 1 {
+		if err := upgradeV1(root); err != nil {
+			return err
+		}
+		b.format = formatVersion
+	}
+	return nil
 }
 
+// checkFormat reads the file's format into b.format, and refuses one it
+// can't read.
 func (b *boltBackend) checkFormat(tx *bolt.Tx) error {
 	root := tx.Bucket(rootBucket)
 	if root == nil {
@@ -93,6 +110,8 @@ func (b *boltBackend) checkFormat(tx *bolt.Tx) error {
 			return fmt.Errorf("the store's format %q isn't one cfgx wrote", v)
 		case n > formatVersion:
 			return fmt.Errorf("the store's format %d is newer than this cfgx reads (%d); upgrade the program", n, formatVersion)
+		default:
+			b.format = n
 		}
 	}
 	return nil
@@ -110,8 +129,8 @@ func (b *boltBackend) Records() (map[string]storage.Record, map[string]error, er
 			return nil
 		}
 		return s.ForEach(func(k, v []byte) error {
-			var r storage.Record
-			if err := json.Unmarshal(v, &r); err != nil {
+			r, err := codec(b.format)(v)
+			if err != nil {
 				bad[string(k)] = fmt.Errorf("can't decode the stored record: %v", err)
 				return nil
 			}
@@ -141,7 +160,7 @@ func (b *boltBackend) Apply(changes []storage.Change) error {
 			if err != nil {
 				return err
 			}
-			entry, err := json.Marshal(c.History)
+			entry, err := encode(c.History)
 			if err != nil {
 				return err
 			}
@@ -157,7 +176,7 @@ func (b *boltBackend) Apply(changes []storage.Change) error {
 				}
 				continue
 			}
-			rec, err := json.Marshal(c.Record)
+			rec, err := encode(*c.Record)
 			if err != nil {
 				return err
 			}
@@ -213,8 +232,8 @@ func (b *boltBackend) History(key string, limit int) ([]storage.Record, error) {
 		}
 		c := h.Cursor()
 		for k, v := c.Last(); k != nil && (limit <= 0 || len(out) < limit); k, v = c.Prev() {
-			var r storage.Record
-			if err := json.Unmarshal(v, &r); err != nil {
+			r, err := codec(b.format)(v)
+			if err != nil {
 				continue // an entry that doesn't decode isn't history
 			}
 			out = append(out, r)

@@ -4,6 +4,28 @@ All notable changes to cfgx are listed here. Versions follow
 [semantic versioning](https://semver.org). Until v1.0.0, a minor release
 may change the API; the changes will be listed here.
 
+## v0.4.0 (2026-12-01)
+
+### Changed
+
+- The store keeps its records as protobuf, not JSON, as epistemer's rule for
+  binary serialization asks (interface A18,
+  [ADR 0010](docs/adr/0010-protobuf-records.md)). No exported name or
+  signature changes.
+- `meta/format` is `2`. The first read-write open of a store written by
+  v0.3.x or older rewrites every record and history entry in one
+  transaction, whole or not at all, and keeps them all. A record that isn't
+  one of cfgx's fails the open and changes nothing; the error names the key.
+  A read-only open (`config explain`, `config history`) reads such a file as
+  it is.
+- Times in the store come back in UTC (the instant is the same; JSON kept
+  the zone offset).
+- **A downgrade isn't supported.** v0.3.x refuses a format 2 file ("newer
+  than this cfgx reads"). Copy the file before the first start on v0.4.0 if
+  you might go back.
+- `google.golang.org/protobuf` is a new dependency of `cfgx/store`, so only
+  programs whose schema declares a store link it.
+
 ## v0.3.1 (2026-11-24)
 
 ### Fixed

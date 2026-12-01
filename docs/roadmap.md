@@ -370,6 +370,20 @@ names, locked by epistemer on 2026-11-24.
 
 ---
 
+## M13 — Protobuf records in the store
+
+**Goal:** the store keeps protobuf, as epistemer's rule for binary
+serialization asks. Found by the progress report of 2026-11-29 (§5.4, §7.4).
+[ADR 0010](adr/0010-protobuf-records.md), interface A18.
+
+| ✓ | ID | Item | Size | Done when |
+|---|----|------|------|-----------|
+| ☑ | M13.1 | `internal/storepb/cfgx_records.proto` and its generated code; `protoc-gen-go` pinned as a `tool`; CI regenerates it | S | `go generate ./...` leaves no diff; `path_test.go` |
+| ☑ | M13.2 | Records encode and decode as protobuf; `meta/format` is 2; a read-write `Open` upgrades format 1 in one transaction; a read-only one reads it as it is | M | Tests start from `store/testdata/store-v0.3.1.json`, the raw buckets v0.3.1 wrote: every record and history entry upgrades, a bad record fails the upgrade and changes nothing, a bad history entry is dropped, read-only changes nothing, `FuzzDecode` |
+| ✓ | M13.3 | Docs, the `cfgx` skill, release `v0.4.0` | S | Tag pushed; the CHANGELOG says a downgrade isn't supported |
+
+---
+
 ## After v0.1.0 (ordered backlog)
 
 1. **Reloadable keys** ([implementation.md §3.7](implementation.md)). The DSL

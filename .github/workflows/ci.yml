@@ -51,6 +51,18 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.go == '1.27.x'
         run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
+      # ADR 0010: regenerate the store's protobuf code and compare, ignoring
+      # only protoc's version line, and fail on files never committed.
+      - name: Check generated protobuf code is current
+        if: matrix.os == 'ubuntu-latest' && matrix.go == '1.27.x'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq protobuf-compiler libprotobuf-dev
+          protoc --version
+          go generate ./internal/storepb/...
+          git diff --exit-code -I '^//[[:space:]]+protoc[[:space:]]'
+          test -z "$(git status --porcelain internal/storepb)"
+
       - name: Run tests with race detector
         run: go test -race ./...
 

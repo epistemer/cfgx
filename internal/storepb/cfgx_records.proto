@@ -1,0 +1,25 @@
+// The records cfgx's bbolt store keeps (settings/<key> and the entries of
+// history/<key>). See docs/adr/0010-protobuf-records.md.
+
+syntax = "proto3";
+
+package cfgx.store.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/epistemer/cfgx/internal/storepb";
+
+// Record is one stored change: a setting's current value, or one entry of
+// its history.
+message Record {
+  // The value's canonical text.
+  string value = 1;
+  int64 epoch = 2;
+  // Absent for a zero time.
+  google.protobuf.Timestamp updated_at = 3;
+  string updated_by = 4;
+  string reason = 5;
+  // Marks a history entry that removed the stored value (storage.Record.Reset;
+  // a field named reset would clash with the generated Reset method).
+  bool cleared = 6;
+}

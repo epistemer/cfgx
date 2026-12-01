@@ -883,18 +883,22 @@ nested buckets:
   entries per key are kept.
 - `meta`: format version, schema hash
 
-Records are JSON (raw text, epoch, `updated_at`, `updated_by`, reason), so the
-file stays inspectable with ordinary bbolt tools.
+Records are protobuf (`cfgx.store.v1.Record`: the value's text, epoch,
+`updated_at`, `updated_by`, reason and a flag for a history entry that removed
+the value), as epistemer's rule for binary serialization asks
+([ADR 0010](adr/0010-protobuf-records.md)). Format 1, up to v0.3.1, stored them
+as JSON; a read-write `Open` upgrades such a file in place.
 
 **[decided, M7.1]** Built so far:
-- `internal/storage` is the seam: `Record` (JSON: `value`, `epoch`,
+- `internal/storage` is the seam: `Record` (`value`, `epoch`,
   `updated_at`, `updated_by`, `reason`, and `reset` on history entries),
   `Change`, `Backend` (`Records`, `Apply`, `History`, `Close`), `Options`
   (`ReadOnly`, `Timeout`) and `Opener`. `ErrLocked` reads "store is held
   by a running process; change settings through the application".
 - `cfgx/store.Open` implements it with bbolt v1.5.0: mode `0600`; a
   read-only open of a missing file is `ErrNotExist` and creates nothing;
-  `meta/format` is `1`, and a newer format refuses to open. History
+  `meta/format` is `2` (`1` was JSON records, upgraded in place by a
+  read-write open; ADR 0010), and a newer format refuses to open. History
   entries are keyed by `NextSequence()` and trimmed to 1000, counted with
   a cursor (`Bucket.Stats` doesn't see the open transaction's writes).
   A value over 64 KiB fails the whole batch.

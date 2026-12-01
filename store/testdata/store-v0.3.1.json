@@ -1,0 +1,42 @@
+{
+  "format": "1",
+  "settings": {
+    "empty": "eyJ2YWx1ZSI6IiIsInVwZGF0ZWRfYXQiOiIwMDAxLTAxLTAxVDAwOjAwOjAwWiJ9",
+    "naughty.é": "eyJ2YWx1ZSI6ImNhZsOpIFwicXVvdGVkXCIg4piDIiwidXBkYXRlZF9hdCI6Ijk5OTktMTItMzFUMjM6NTk6NTlaIiwidXBkYXRlZF9ieSI6IngifQ==",
+    "rate.limit": "eyJ2YWx1ZSI6IjI1MCIsImVwb2NoIjoxLCJ1cGRhdGVkX2F0IjoiMjAyNi0xMS0xMVQwMDowMDowMFoiLCJ1cGRhdGVkX2J5Ijoib3BzIiwicmVhc29uIjoicmFpc2VkIn0="
+  },
+  "history": {
+    "empty": [
+      [
+        "AAAAAAAAAAE=",
+        "eyJ2YWx1ZSI6IiIsInVwZGF0ZWRfYXQiOiIwMDAxLTAxLTAxVDAwOjAwOjAwWiJ9"
+      ]
+    ],
+    "mail.from": [
+      [
+        "AAAAAAAAAAE=",
+        "eyJ2YWx1ZSI6ImFAZXhhbXBsZS5jb20iLCJlcG9jaCI6MiwidXBkYXRlZF9hdCI6IjIwMjYtMTEtMTFUMDA6MDA6MDBaIn0="
+      ],
+      [
+        "AAAAAAAAAAI=",
+        "eyJ2YWx1ZSI6IiIsInVwZGF0ZWRfYXQiOiIyMDI2LTExLTExVDAwOjAwOjAwWiIsInVwZGF0ZWRfYnkiOiJvcHMiLCJyZXNldCI6dHJ1ZX0="
+      ]
+    ],
+    "naughty.é": [
+      [
+        "AAAAAAAAAAE=",
+        "eyJ2YWx1ZSI6ImNhZsOpIFwicXVvdGVkXCIg4piDIiwidXBkYXRlZF9hdCI6Ijk5OTktMTItMzFUMjM6NTk6NTlaIiwidXBkYXRlZF9ieSI6IngifQ=="
+      ]
+    ],
+    "rate.limit": [
+      [
+        "AAAAAAAAAAE=",
+        "eyJ2YWx1ZSI6IjEwMCIsInVwZGF0ZWRfYXQiOiIyMDI2LTExLTEwVDA5OjMwOjE1LjEyMzQ1Njc4OSswMjowMCIsInVwZGF0ZWRfYnkiOiJhZG1pbiIsInJlYXNvbiI6ImZpcnN0In0="
+      ],
+      [
+        "AAAAAAAAAAI=",
+        "eyJ2YWx1ZSI6IjI1MCIsImVwb2NoIjoxLCJ1cGRhdGVkX2F0IjoiMjAyNi0xMS0xMVQwMDowMDowMFoiLCJ1cGRhdGVkX2J5Ijoib3BzIiwicmVhc29uIjoicmFpc2VkIn0="
+      ]
+    ]
+  }
+}

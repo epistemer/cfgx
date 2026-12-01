@@ -4,6 +4,18 @@ Newest first. Every working session adds an entry: what landed, the decisions
 taken for you, what's next, and what's waiting on you. The terms are in
 [ownership.md](ownership.md).
 
+## 2026-12-01: M13, protobuf records, v0.4.0
+
+- **Asked by you:** epistemer's rule that binary serialization is protobuf;
+  the progress report of 2026-11-29 (§5.4) found the store still wrote JSON.
+- **Decided for you:** [ADR 0010](adr/0010-protobuf-records.md), interface
+  A18 (a clarification: no exported name changes). `meta/format` 2; a
+  read-write `Open` upgrades format 1 in place and a read-only one reads it;
+  a record that isn't cfgx's fails the upgrade whole. A downgrade isn't
+  supported, so the CHANGELOG says to copy the file first.
+- **Landed:** M13.1–M13.3, tested from the raw bytes v0.3.1 wrote.
+- **Waiting on you:** nothing.
+
 ## 2026-11-24: M12, Confab iteration 1, v0.3.0
 
 - **Asked by you:** cfgx's share of Confab iteration 1's findings

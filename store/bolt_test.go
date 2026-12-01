@@ -101,7 +101,7 @@ func TestTrimSeveral(t *testing.T) {
 			if last, err = h.NextSequence(); err != nil {
 				return err
 			}
-			if err := h.Put(seqKey(last), []byte(`{"value":"`+strconv.Itoa(int(last))+`"}`)); err != nil {
+			if err := h.Put(seqKey(last), mustEncode(t, storage.Record{Raw: strconv.Itoa(int(last))})); err != nil {
 				return err
 			}
 		}
@@ -144,7 +144,7 @@ func TestBadRecordAndNewerFormat(t *testing.T) {
 	// Something else wrote junk in the reserved bucket: it's left out.
 	db := b.(*boltBackend).DB()
 	if err := db.Update(func(tx *bolt.Tx) error {
-		return tx.Bucket(rootBucket).Bucket(settingsBucket).Put([]byte("k"), []byte("not json"))
+		return tx.Bucket(rootBucket).Bucket(settingsBucket).Put([]byte("k"), []byte("not a record"))
 	}); err != nil {
 		t.Fatal(err)
 	}
