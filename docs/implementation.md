@@ -894,7 +894,7 @@ as JSON; a read-write `Open` upgrades such a file in place.
   `updated_at`, `updated_by`, `reason`, and `reset` on history entries),
   `Change`, `Backend` (`Records`, `Apply`, `History`, `Close`), `Options`
   (`ReadOnly`, `Timeout`) and `Opener`. `ErrLocked` reads "store is held
-  by a running process; change settings through the application".
+  by a running process; stop it, or change settings through the application".
 - `cfgx/store.Open` implements it with bbolt v1.5.0: mode `0600`; a
   read-only open of a missing file is `ErrNotExist` and creates nothing;
   `meta/format` is `2` (`1` was JSON records, upgraded in place by a
@@ -1006,7 +1006,7 @@ timeout, then:
 - `config print`, `explain` and `validate` carry on without stored values and
   say so
 - anything that needs the store fails with "store is held by a running process;
-  change settings through the application"
+  stop it, or change settings through the application"
 
 **Limits.**
 - Each replica has its own file, so runtime settings are per instance. A shared

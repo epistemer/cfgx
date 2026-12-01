@@ -57,7 +57,7 @@ type Opener func(path string, o Options) (Backend, error)
 
 var (
 	// ErrLocked is returned when another process holds the store.
-	ErrLocked = errors.New("store is held by a running process; change settings through the application")
+	ErrLocked = errors.New("store is held by a running process; stop it, or change settings through the application")
 	// ErrNotExist is returned by a read-only open of a missing store.
 	ErrNotExist = errors.New("store doesn't exist")
 )

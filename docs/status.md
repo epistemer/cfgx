@@ -4,6 +4,16 @@ Newest first. Every working session adds an entry: what landed, the decisions
 taken for you, what's next, and what's waiting on you. The terms are in
 [ownership.md](ownership.md).
 
+## 2026-12-01: v0.4.1, ErrLocked's wording (Confab F45)
+
+- **Asked by you:** nothing; Confab's I2 check found that `seed` beside
+  `serve` stops with a message written for `config set`.
+- **Decided for you:** the text is "store is held by a running process; stop
+  it, or change settings through the application". The prefix is the same, so
+  no match on it breaks; no exported name changes.
+- **Next:** nothing in cfgx waits on anything.
+- **Waiting on you:** nothing.
+
 ## 2026-12-01: M13, protobuf records, v0.4.0
 
 - **Asked by you:** epistemer's rule that binary serialization is protobuf;
