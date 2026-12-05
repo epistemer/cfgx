@@ -384,6 +384,19 @@ serialization asks. Found by the progress report of 2026-11-29 (§5.4, §7.4).
 
 ---
 
+## M14 — A key format hint
+
+**Goal:** a key says what its text holds, so a settings page offers a date
+input without naming the key. Decided by epistemer on 2026-12-05 (neozp D16),
+from Confab's F83. [ADR 0011](adr/0011-key-format-hint.md), interface A19.
+
+| ✓ | ID | Item | Size | Done when |
+|---|----|------|------|-----------|
+| ☑ | M14.1 | `ir.Key.Format` (IR 21), `TextKey.Format`, `time.Time` inferred; the JSON Schema `format`; `engine.Key.FormatHint` to `store.KeyInfo.Format`; the docs' type column | S | `dsl` tests for inference, override and an unknown format; the `kinds` golden has a time key; `store` test reads `Format` |
+| ✓ | M14.2 | Docs, the `cfgx` skill, release `v0.5.0` | S | Tag pushed |
+
+---
+
 ## After v0.1.0 (ordered backlog)
 
 1. **Reloadable keys** ([implementation.md §3.7](implementation.md)). The DSL

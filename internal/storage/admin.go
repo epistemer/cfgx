@@ -33,6 +33,7 @@ type KeyInfo struct {
 	Enum             []string
 	Schema           string // JSON Schema of the value
 	Tags             []string
+	Format           string // what a Text key's text holds: "date-time", "date" or "" (A19)
 }
 
 // Setting is a key's current value and where it came from.

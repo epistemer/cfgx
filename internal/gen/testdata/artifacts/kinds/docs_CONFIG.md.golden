@@ -31,6 +31,7 @@ Every kind.
 | `k.labels` | stringmap. | key=value | `[a=x=y,b=2]` | `K_K_LABELS` | `--k-labels` | Run |
 | `k.none2` | empty list. | strings |  | `K_K_NONE2` | `--k-none2` | Run |
 | `k.cidr` | text. | prefix | `10.0.0.0/8` | `K_K_CIDR` | `--k-cidr` | Run |
+| `k.opens` | a time. | time (date-time) |  | `K_K_OPENS` | `--k-opens` | Run |
 | `k.port` | checked int. | int | `80` | `K_K_PORT` | `--k-port` | Run |
 | `k.name` | checked string. | string |  | `K_K_NAME` | `--k-name` | Run |
 | `k.cpus` | computed default. | int | from `runtime.NumCPU` | `K_K_CPUS` | `--k-cpus` | Run |

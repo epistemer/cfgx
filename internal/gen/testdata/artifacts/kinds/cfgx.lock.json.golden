@@ -145,6 +145,18 @@
           }
         },
         {
+          "desc": "a time",
+          "format": "date-time",
+          "kind": "text",
+          "name": "opens",
+          "type": {
+            "kind": "struct",
+            "name": "Time",
+            "path": "time",
+            "pkg": "time"
+          }
+        },
+        {
           "checks": [
             {
               "args": [
@@ -252,5 +264,5 @@
     ".",
     "$HOME/.zp"
   ],
-  "version": 20
+  "version": 21
 }

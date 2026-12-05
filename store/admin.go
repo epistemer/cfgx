@@ -36,6 +36,12 @@ func New(a storage.Admin) *Store {
 	return s
 }
 
+// The values of KeyInfo.Format (A19).
+const (
+	FormatDateTime = "date-time" // RFC 3339, the text of a time.Time
+	FormatDate     = "date"      // a calendar date such as 2027-04-12
+)
+
 // KeyInfo describes a key.
 type KeyInfo struct {
 	Key, Description string
@@ -45,6 +51,10 @@ type KeyInfo struct {
 	Enum             []string        // allowed values, if any
 	Schema           json.RawMessage // JSON Schema of the value, for rendering forms
 	Tags             []string
+	// Format says what a Text key's text holds, so a page can offer the right
+	// input: FormatDateTime (RFC 3339, the format of a time.Time key),
+	// FormatDate, or "" (A19).
+	Format string
 }
 
 // Setting is a key with its current value.
@@ -81,7 +91,7 @@ func (s *Store) DB() *bolt.DB { return s.db }
 func (s *Store) Bucket() []byte { return slices.Clone(rootBucket) }
 
 func keyInfo(k storage.KeyInfo) KeyInfo {
-	ki := KeyInfo{Key: k.Path, Description: k.Desc, Type: k.Kind, Mutable: k.Mutable, Default: k.Default, Enum: k.Enum, Tags: k.Tags}
+	ki := KeyInfo{Key: k.Path, Description: k.Desc, Type: k.Kind, Mutable: k.Mutable, Default: k.Default, Enum: k.Enum, Tags: k.Tags, Format: k.Format}
 	if k.Schema != "" {
 		ki.Schema = json.RawMessage(k.Schema)
 	}

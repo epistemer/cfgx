@@ -88,6 +88,10 @@ k:
   # Env K_K_CIDR, flag --k-cidr. Used by Run.
   # cidr: "10.0.0.0/8"
 
+  # a time.
+  # Env K_K_OPENS, flag --k-opens. Used by Run.
+  # opens:
+
   # checked int.
   # Env K_K_PORT, flag --k-port. Used by Run.
   # port: 80

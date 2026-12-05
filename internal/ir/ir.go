@@ -9,7 +9,7 @@ import (
 // Version is the IR format version. dsl.Export writes it, and the generator
 // refuses IR of any other version, which catches a schema built against a
 // different cfgx release than the generator.
-const Version = 20
+const Version = 21
 
 // Pos is a position in the schema's source.
 type Pos struct {
@@ -121,6 +121,10 @@ type Key struct {
 	Deprecated string   `json:"deprecated,omitempty"`
 	// Type is the Go type of an enum's values, or of a Text key.
 	Type *Type `json:"type,omitempty"`
+	// Format is a hint about what a Text key's text holds: one of the JSON
+	// Schema formats "date-time" or "date" (A19). A Text key of time.Time
+	// has "date-time".
+	Format string `json:"format,omitempty"`
 	// Enum lists an enum's values, in declaration order.
 	Enum []EnumValue `json:"enum,omitempty"`
 	// EnumLabeled reports that T labels its own values: it has a Label()
@@ -291,3 +295,6 @@ func Decode(r io.Reader) (*App, error) {
 	}
 	return &a, nil
 }
+
+// ValidFormat reports whether f is a format a Text key may have (A19).
+func ValidFormat(f string) bool { return f == "date-time" || f == "date" }

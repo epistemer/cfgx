@@ -119,6 +119,7 @@ var keys = [...]engine.Key[values]{
 		{{- end}}
 		{{- if $.StoreAlias}}
 		Kind: {{printf "%q" .Kind}},
+		{{- if .FormatHint}} FormatHint: {{printf "%q" .FormatHint}},{{end}}
 		{{- if .Tags}} Tags: []string{ {{- range $i, $t := .Tags}}{{if $i}}, {{end}}{{printf "%q" $t}}{{end -}} },{{end}}
 		{{- if .Schema}}
 		Schema: {{lit .Schema}},

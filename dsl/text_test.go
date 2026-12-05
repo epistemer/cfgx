@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Lossy writes its value but always parses back to 1.
@@ -57,5 +58,33 @@ func TestTextMutable(t *testing.T) {
 	}
 	if ir := Text("c", "C", netip.Prefix{}).Mutable().export(nil); len(ir.Problems) != 0 {
 		t.Errorf("netip.Prefix: problems %q", ir.Problems)
+	}
+}
+
+// A Text key of time.Time is a date-time without saying so; Format sets one
+// for a type whose text is a date; anything else has none (A19).
+func TestTextFormat(t *testing.T) {
+	if got := Text("at", "At", time.Time{}).export(nil).Format; got != "date-time" {
+		t.Errorf("time.Time: format %q", got)
+	}
+	if got := Text("cidr", "Range", netip.Prefix{}).export(nil).Format; got != "" {
+		t.Errorf("netip.Prefix: format %q", got)
+	}
+	if got := Text("at2", "At", time.Time{}).Format(FormatDateTime).export(nil); got.Format != "date-time" || len(got.Problems) != 0 {
+		t.Errorf("explicit date-time on time.Time: %+v", got)
+	}
+	if got := Text("on", "On", Lossy(0)).Format(FormatDate).export(nil); got.Format != "date" || len(got.Problems) != 0 {
+		t.Errorf("a date on a type that isn't time.Time: %+v", got)
+	}
+	// time.Time parses only RFC 3339 date-times: a date or a time of day
+	// would be a key that rejects every value its format admits.
+	if got := Text("d", "D", time.Time{}).Format(FormatDate).export(nil); len(got.Problems) != 1 || !strings.Contains(got.Problems[0], "doesn't fit time.Time") || got.Format != "date-time" {
+		t.Errorf("a date on time.Time: %+v", got)
+	}
+	for _, bad := range []TextFormat{"iso", "time", ""} {
+		got := Text("bad", "Bad", netip.Prefix{}).Format(bad).export(nil)
+		if len(got.Problems) != 1 || !strings.Contains(got.Problems[0], "isn't one of") || got.Format != "" {
+			t.Errorf("format %q: %+v", bad, got)
+		}
 	}
 }

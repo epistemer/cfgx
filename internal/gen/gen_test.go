@@ -238,6 +238,8 @@ func allKinds() *ir.App {
 			{Name: "none2", Desc: "empty list", Kind: ir.KindStrings, Default: str("")},
 			{Name: "cidr", Desc: "text", Kind: ir.KindText, Default: str("10.0.0.0/8"),
 				Type: &ir.Type{Path: "net/netip", Pkg: "netip", Name: "Prefix", Kind: "struct"}},
+			{Name: "opens", Desc: "a time", Kind: ir.KindText, Format: "date-time",
+				Type: &ir.Type{Path: "time", Pkg: "time", Name: "Time", Kind: "struct"}},
 			{Name: "port", Desc: "checked int", Kind: ir.KindInt, Default: str("80"),
 				Checks: []ir.Check{{Kind: ir.CheckMin, Args: []string{"1"}}, {Kind: ir.CheckMax, Args: []string{"65535"}}}},
 			// The golden file is compiled, so Validate names a real function
@@ -426,6 +428,15 @@ func TestChecks(t *testing.T) {
 		want string
 	}{
 		{"empty description", func(a *ir.App) { a.Groups[0].Keys[0].Desc = " " }, "needs a description"},
+		{"format on a non-text key", func(a *ir.App) { a.Groups[0].Keys[0].Format = "date" }, "which only a Text key may have"},
+		{"date on a time.Time", func(a *ir.App) {
+			a.Groups[0].Keys[0] = ir.Key{Name: "when", Desc: "w", Kind: ir.KindText, Format: "date",
+				Type: &ir.Type{Path: "time", Pkg: "time", Name: "Time", Kind: "struct"}}
+		}, "parses only RFC 3339 date-times"},
+		{"unknown format", func(a *ir.App) {
+			a.Groups[0].Keys[0] = ir.Key{Name: "when", Desc: "w", Kind: ir.KindText, Format: "time",
+				Type: &ir.Type{Path: "time", Pkg: "time", Name: "Time", Kind: "struct"}}
+		}, `has format "time"`},
 		{"bad key name", func(a *ir.App) { a.Groups[0].Keys[0].Name = "Host" }, `key name "Host"`},
 		{"duplicate key", func(a *ir.App) { a.Groups[0].Keys[1].Name = "host" }, "declared twice"},
 		{"duplicate group", func(a *ir.App) { a.Groups[1].Name = "database" }, `group "database" is declared twice`},
@@ -933,5 +944,40 @@ func TestLabelNamesClaimed(t *testing.T) {
 	a.Tags = append(a.Tags, ir.Tag{Name: "L10n", Desc: "x"})
 	if _, err := Build(a, "settings"); err == nil || !strings.Contains(err.Error(), "L10n collides") {
 		t.Errorf("tag L10n: %v", err)
+	}
+}
+
+// A key's format reaches its JSON Schema as a plain "format" in the admin
+// schema, and in the config file's as a string that is a date-time or "" (the
+// loader reads "" as unset), and the docs show it unless the type's own name
+// says the same (A19).
+func TestKeyFormat(t *testing.T) {
+	m, err := Build(allKinds(), "settings")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var k *KeyModel
+	for _, c := range m.Keys {
+		if c.Path == "k.opens" {
+			k = c
+		}
+	}
+	if k == nil {
+		t.Fatal("no k.opens key")
+	}
+	plain, _ := json.Marshal(keySchema(k, false))
+	if want := `{"description":"a time","format":"date-time","type":"string"}`; string(plain) != want {
+		t.Errorf("admin schema %s; want %s", plain, want)
+	}
+	file, _ := json.Marshal(keySchema(k, true))
+	if want := `{"anyOf":[{"format":"date-time","type":"string"},{"const":""},{"type":"null"}],"description":"a time"}`; string(file) != want {
+		t.Errorf("file schema %s; want %s", file, want)
+	}
+	if got := typeText(k); got != "time (date-time)" {
+		t.Errorf("type text %q", got)
+	}
+	same := &KeyModel{FlagType: "date", ir: ir.Key{Format: "date"}}
+	if got := typeText(same); got != "date" {
+		t.Errorf("a type already named for its format: %q", got)
 	}
 }

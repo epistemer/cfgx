@@ -38,7 +38,7 @@ func adminApp(dir string) *engine.App[adVals] {
 			Set:   func(v *adVals, r string) error { return engine.ParsePath(r, &v.Bolt) },
 			IsSet: func(v *adVals) bool { return v.Bolt != "" }, Show: func(v *adVals) any { return v.Bolt }},
 		{Path: "wait", Env: "AD_WAIT", Kind: "duration", Mutable: true, Desc: "Wait", Tags: []string{"ops"},
-			Schema: `{"type":"string"}`, DefaultText: "5s", Default: func(v *adVals) { v.Wait = 5 * time.Second },
+			Schema: `{"type":"string"}`, FormatHint: "time", DefaultText: "5s", Default: func(v *adVals) { v.Wait = 5 * time.Second },
 			Set:   func(v *adVals, r string) error { return engine.ParseDuration(r, &v.Wait) },
 			IsSet: func(v *adVals) bool { return v.Wait != 0 }, Show: func(v *adVals) any { return v.Wait.String() },
 			Format: func(v *adVals) (string, error) { return engine.FormatDuration(v.Wait), nil },
@@ -99,8 +99,12 @@ func TestKeysAndList(t *testing.T) {
 	}
 	w := ks[1]
 	if w.Key != "wait" || w.Type != "duration" || !w.Mutable || w.Default != "5s" || w.Description != "Wait" ||
-		!slices.Equal(w.Tags, []string{"ops"}) || !json.Valid(w.Schema) {
+		!slices.Equal(w.Tags, []string{"ops"}) || !json.Valid(w.Schema) || w.Format != "time" {
 		t.Errorf("wait: %+v", w)
+	}
+	// A key without a hint has none (A19).
+	if ks[0].Format != "" || get(t, s, "wait").Format != "time" {
+		t.Errorf("format: bolt %q, wait setting %q", ks[0].Format, get(t, s, "wait").Format)
 	}
 	if ks[3].Type != "enum" || !slices.Equal(ks[3].Enum, modeTexts) || ks[4].Mutable {
 		t.Errorf("mode %+v, port %+v", ks[3], ks[4])

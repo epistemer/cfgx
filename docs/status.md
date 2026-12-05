@@ -4,6 +4,19 @@ Newest first. Every working session adds an entry: what landed, the decisions
 taken for you, what's next, and what's waiting on you. The terms are in
 [ownership.md](ownership.md).
 
+## 2026-12-05: M14, a key format hint, v0.5.0
+
+- **Asked by you:** epistemer decided on 2026-12-05 (neozp D16) that a key
+  gets a format hint, from Confab's F83: its settings pages could not tell
+  `cfp.closes_at` from other text.
+- **Decided for you:** [ADR 0011](adr/0011-key-format-hint.md), interface
+  A19. A closed set (`date-time`, `date`), `TextKey.Format`, and
+  `time.Time` inferred; the hint reaches the JSON Schema, `store.KeyInfo` and
+  the docs. The IR version is 21, so an app regenerates once.
+- **Review:** Gemini 4 Carbon, two rounds ([review 0040](reviews/0040-gemini-a19-review.md)): `time` dropped from the set, `date` refused on `time.Time`, `""` allowed in the file schema, the generator checks the format.
+- **Next:** nothing in cfgx waits on anything.
+- **Waiting on you:** nothing.
+
 ## 2026-12-01: v0.4.1, ErrLocked's wording (Confab F45)
 
 - **Asked by you:** nothing; Confab's I2 check found that `seed` beside

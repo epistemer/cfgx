@@ -4,6 +4,23 @@ All notable changes to cfgx are listed here. Versions follow
 [semantic versioning](https://semver.org). Until v1.0.0, a minor release
 may change the API; the changes will be listed here.
 
+## v0.5.0 (2026-12-05)
+
+### Added
+
+- A Text key says what its text holds: `TextKey.Format(dsl.FormatDateTime |
+  dsl.FormatDate)`, and a `time.Time` key is `date-time`
+  without a call (interface A19, [ADR 0011](docs/adr/0011-key-format-hint.md)).
+  The generated JSON Schema gives the value that `format`, `store.KeyInfo` has
+  a `Format` field, and `docs/CONFIG.md` shows it beside the type, so a
+  settings page can offer a date input without naming the key.
+
+### Changed
+
+- The IR version is 21. A schema built against an older cfgx, or a generator
+  of another version, fails with the version message; regenerate. A `time.Time`
+  Text key's lock file, JSON Schema and docs gain the format.
+
 ## v0.4.1 (2026-12-01)
 
 ### Changed

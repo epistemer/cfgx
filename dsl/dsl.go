@@ -267,6 +267,7 @@ type keyBase struct {
 	tags        []*TagDef
 	aliases     []string
 	deprecated  string
+	format      string         // Text keys: what the text holds (A19)
 	typ         *ir.Type       // enums: the values' Go type
 	enum        []ir.EnumValue // enums: the values
 	enumLabeled bool           // enums: T labels its own values via Label() (A16)
@@ -757,6 +758,7 @@ func (k *keyBase) export(tags []string) ir.Key {
 		Aliases:     aliases,
 		Deprecated:  k.deprecated,
 		Type:        k.typ,
+		Format:      k.format,
 		Enum:        k.enum,
 		EnumLabeled: k.enumLabeled,
 		Short:       shortText(k.short),
