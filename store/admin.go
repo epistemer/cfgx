@@ -36,6 +36,12 @@ func New(a storage.Admin) *Store {
 	return s
 }
 
+// The values of KeyInfo.Format (A19).
+const (
+	FormatDateTime = "date-time" // RFC 3339, the text of a time.Time
+	FormatDate     = "date"      // a calendar date such as 2027-04-12
+)
+
 // KeyInfo describes a key.
 type KeyInfo struct {
 	Key, Description string
@@ -46,8 +52,8 @@ type KeyInfo struct {
 	Schema           json.RawMessage // JSON Schema of the value, for rendering forms
 	Tags             []string
 	// Format says what a Text key's text holds, so a page can offer the right
-	// input: "date-time" (RFC 3339, the format of a time.Time key), "date",
-	// "time", or "" (A19).
+	// input: FormatDateTime (RFC 3339, the format of a time.Time key),
+	// FormatDate, or "" (A19).
 	Format string
 }
 

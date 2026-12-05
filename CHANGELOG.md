@@ -9,7 +9,7 @@ may change the API; the changes will be listed here.
 ### Added
 
 - A Text key says what its text holds: `TextKey.Format(dsl.FormatDateTime |
-  dsl.FormatDate | dsl.FormatTime)`, and a `time.Time` key is `date-time`
+  dsl.FormatDate)`, and a `time.Time` key is `date-time`
   without a call (interface A19, [ADR 0011](docs/adr/0011-key-format-hint.md)).
   The generated JSON Schema gives the value that `format`, `store.KeyInfo` has
   a `Format` field, and `docs/CONFIG.md` shows it beside the type, so a

@@ -10,7 +10,7 @@ taken for you, what's next, and what's waiting on you. The terms are in
   gets a format hint, from Confab's F83: its settings pages could not tell
   `cfp.closes_at` from other text.
 - **Decided for you:** [ADR 0011](adr/0011-key-format-hint.md), interface
-  A19. A closed set (`date-time`, `date`, `time`), `TextKey.Format`, and
+  A19. A closed set (`date-time`, `date`), `TextKey.Format`, and
   `time.Time` inferred; the hint reaches the JSON Schema, `store.KeyInfo` and
   the docs. The IR version is 21, so an app regenerates once.
 - **Next:** nothing in cfgx waits on anything.

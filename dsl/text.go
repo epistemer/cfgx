@@ -22,7 +22,7 @@ var textUnmarshaler = reflect.TypeFor[encoding.TextUnmarshaler]()
 // TextFormat is a hint about what a Text key's text holds, so a program that
 // reads the key's description (the JSON Schema, the store's KeyInfo) can offer
 // the right input for it. The set is closed; each is the JSON Schema format of
-// the same name.
+// the same name, and it grows by amendment.
 type TextFormat string
 
 // The formats.
@@ -33,11 +33,9 @@ const (
 	FormatDateTime TextFormat = "date-time"
 	// FormatDate is a calendar date, such as 2027-04-12.
 	FormatDate TextFormat = "date"
-	// FormatTime is a time of day, such as 09:00:00.
-	FormatTime TextFormat = "time"
 )
 
-var textFormats = map[TextFormat]bool{FormatDateTime: true, FormatDate: true, FormatTime: true}
+var textFormats = map[TextFormat]bool{FormatDateTime: true, FormatDate: true}
 
 // Text declares a key whose getter returns T, a named type whose pointer
 // implements encoding.TextUnmarshaler, such as netip.Prefix. Files, env vars
@@ -95,13 +93,17 @@ func Text[T any](name, desc string, zero T) *TextKey[T] {
 // Format says what the key's text holds (A19): the generated JSON Schema
 // gives the value that format, and the store's KeyInfo.Format carries it, so
 // a settings page can offer a date input without naming the key. A key of
-// time.Time has FormatDateTime without it; use Format for a type whose text
-// is a date or a time of day.
+// time.Time has FormatDateTime without it, and no other: time.Time parses
+// only RFC 3339 date-times. Use Format for a type whose text is a date.
 //
 //	dsl.Text("opens_on", "First day", civil.Date{}).Format(dsl.FormatDate)
 func (k *TextKey[T]) Format(f TextFormat) *TextKey[T] {
 	if !textFormats[f] {
-		k.problems = append(k.problems, fmt.Sprintf("format %q isn't one of dsl.FormatDateTime, dsl.FormatDate and dsl.FormatTime", f))
+		k.problems = append(k.problems, fmt.Sprintf("format %q isn't one of dsl.FormatDateTime and dsl.FormatDate", f))
+		return k
+	}
+	if t := reflect.TypeFor[T](); t == reflect.TypeFor[time.Time]() && f != FormatDateTime {
+		k.problems = append(k.problems, fmt.Sprintf("format %q doesn't fit time.Time, which parses only RFC 3339 date-times; use a type whose text is a date", f))
 		return k
 	}
 	k.format = string(f)

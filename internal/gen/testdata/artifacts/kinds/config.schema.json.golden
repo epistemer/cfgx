@@ -217,12 +217,19 @@
           "description": "empty list"
         },
         "opens": {
-          "description": "a time",
-          "format": "date-time",
-          "type": [
-            "string",
-            "null"
-          ]
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "const": ""
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "a time"
         },
         "path": {
           "default": "data//app.db",

@@ -18,14 +18,21 @@ get a date-and-time input (Confab's finding F83).
 ## Decision
 
 1. `ir.Key` gains `Format`, a string from a closed set that is the JSON
-   Schema `format` of the same name: `date-time`, `date`, `time`.
+   Schema `format` of the same name: `date-time` and `date`. (`time` is left
+   out: JSON Schema's `time` needs a UTC offset, which a time of day
+   such as `09:00:00` has not, and nothing asks for it.)
 2. `dsl.TextKey.Format(dsl.TextFormat)` sets it. A `time.Time` Text key has
    `date-time` without a call: the type says so, and the RFC 3339 text
-   `time.Time` writes is that format. An unknown value is a generate-time
-   problem.
-3. The hint reaches the key's JSON Schema (`format`), `engine.Key.FormatHint`,
+   `time.Time` writes is that format. It can have no other, because it
+   parses only that. An unknown value, or `date` on a `time.Time`, is a
+   generate-time problem, and the generator refuses a format on any other
+   kind.
+3. The hint reaches the key's JSON Schema, `engine.Key.FormatHint`,
    `storage.KeyInfo.Format` and `store.KeyInfo.Format`, and the reference
-   docs' type column (`time (date-time)`).
+   docs' type column (`time (date-time)`). The admin schema (`KeyInfo.Schema`)
+   says `{"type": "string", "format": "date-time"}`. The config file's schema
+   also accepts `""`, which the loader reads as not set (A4), so a file that
+   clears a value stays valid.
 4. The IR version moves from 20 to 21: a schema built against an older cfgx
    would otherwise lose the hint without a word.
 
@@ -42,7 +49,7 @@ formats are as before.
 - **`KeyInfo.GoType`.** Rejected: a Go type name tells a page nothing about
   the input, and exports a detail of the schema's package.
 - **Only inferring from `time.Time`.** Rejected: a type whose text is a date
-  or a time of day (a civil date) needs to say so.
+  (a civil date) needs to say so.
 
 ## Consequences
 

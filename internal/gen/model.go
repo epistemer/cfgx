@@ -522,6 +522,9 @@ func Build(app *ir.App, pkg string) (*Model, error) {
 			seen[k.Name] = true
 			km := &KeyModel{Index: len(m.Keys), Path: path + "." + k.Name, Desc: k.Desc, Pos: k.Pos}
 			km.declPath, km.ir, km.Kind, km.FormatHint = km.Path, k, string(k.Kind), k.Format
+			if k.Format != "" && (k.Kind != ir.KindText || !ir.ValidFormat(k.Format)) {
+				bad(k.Pos, "key %s has format %q, which only a Text key may have, and only date-time or date", km.Path, k.Format)
+			}
 			if strings.TrimSpace(k.Desc) == "" {
 				bad(k.Pos, "key %s needs a description", km.Path)
 			}
@@ -893,6 +896,9 @@ func Build(app *ir.App, pkg string) (*Model, error) {
 				bad(k.Pos, "key %s needs a description", km.Path)
 			}
 			km.declPath, km.ir, km.Kind, km.FormatHint = km.Path, k, string(k.Kind), k.Format
+			if k.Format != "" && (k.Kind != ir.KindText || !ir.ValidFormat(k.Format)) {
+				bad(k.Pos, "key %s has format %q, which only a Text key may have, and only date-time or date", km.Path, k.Format)
+			}
 			km.Getter = nm.pascal(k.Name)
 			km.Field = c.Name + km.Getter
 			km.Flag = dashed(k.Name)

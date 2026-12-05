@@ -384,7 +384,14 @@ func keySchema(k *KeyModel, nullable bool) map[string]any {
 	default:
 		str()
 		if k.ir.Format != "" {
-			s["format"] = k.ir.Format
+			if nullable {
+				// In the file, "" is unset as well (A4): it is no date-time,
+				// but it is a value the loader accepts.
+				delete(s, "type")
+				s["anyOf"] = []any{map[string]any{"type": "string", "format": k.ir.Format}, map[string]any{"const": ""}}
+			} else {
+				s["format"] = k.ir.Format
+			}
 		}
 	}
 	for _, c := range k.ir.Checks {
@@ -541,7 +548,7 @@ func typeText(k *KeyModel) string {
 		return "secret"
 	case k.ir.Kind == ir.KindSecretFile:
 		return "secret file"
-	case k.ir.Format != "":
+	case k.ir.Format != "" && k.ir.Format != k.FlagType:
 		return k.FlagType + " (" + k.ir.Format + ")"
 	}
 	return k.FlagType

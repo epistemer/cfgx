@@ -122,8 +122,8 @@ type Key struct {
 	// Type is the Go type of an enum's values, or of a Text key.
 	Type *Type `json:"type,omitempty"`
 	// Format is a hint about what a Text key's text holds: one of the JSON
-	// Schema formats "date-time", "date" or "time" (A19). A Text key of
-	// time.Time has "date-time" unless the schema says otherwise.
+	// Schema formats "date-time" or "date" (A19). A Text key of time.Time
+	// has "date-time".
 	Format string `json:"format,omitempty"`
 	// Enum lists an enum's values, in declaration order.
 	Enum []EnumValue `json:"enum,omitempty"`
@@ -295,3 +295,6 @@ func Decode(r io.Reader) (*App, error) {
 	}
 	return &a, nil
 }
+
+// ValidFormat reports whether f is a format a Text key may have (A19).
+func ValidFormat(f string) bool { return f == "date-time" || f == "date" }

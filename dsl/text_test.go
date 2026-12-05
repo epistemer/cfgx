@@ -61,8 +61,8 @@ func TestTextMutable(t *testing.T) {
 	}
 }
 
-// A Text key of time.Time is a date-time without saying so; Format sets or
-// overrides it; anything else has none (A19).
+// A Text key of time.Time is a date-time without saying so; Format sets one
+// for a type whose text is a date; anything else has none (A19).
 func TestTextFormat(t *testing.T) {
 	if got := Text("at", "At", time.Time{}).export(nil).Format; got != "date-time" {
 		t.Errorf("time.Time: format %q", got)
@@ -70,14 +70,21 @@ func TestTextFormat(t *testing.T) {
 	if got := Text("cidr", "Range", netip.Prefix{}).export(nil).Format; got != "" {
 		t.Errorf("netip.Prefix: format %q", got)
 	}
-	if got := Text("on", "On", time.Time{}).Format(FormatDate).export(nil).Format; got != "date" {
-		t.Errorf("explicit date: format %q", got)
+	if got := Text("at2", "At", time.Time{}).Format(FormatDateTime).export(nil); got.Format != "date-time" || len(got.Problems) != 0 {
+		t.Errorf("explicit date-time on time.Time: %+v", got)
 	}
-	if got := Text("tod", "Time of day", time.Time{}).Format(FormatTime).export(nil).Format; got != "time" {
-		t.Errorf("explicit time: format %q", got)
+	if got := Text("on", "On", Lossy(0)).Format(FormatDate).export(nil); got.Format != "date" || len(got.Problems) != 0 {
+		t.Errorf("a date on a type that isn't time.Time: %+v", got)
 	}
-	ir := Text("bad", "Bad", netip.Prefix{}).Format("iso").export(nil)
-	if len(ir.Problems) != 1 || !strings.Contains(ir.Problems[0], `format "iso" isn't one of`) || ir.Format != "" {
-		t.Errorf("unknown format: %+v", ir)
+	// time.Time parses only RFC 3339 date-times: a date or a time of day
+	// would be a key that rejects every value its format admits.
+	if got := Text("d", "D", time.Time{}).Format(FormatDate).export(nil); len(got.Problems) != 1 || !strings.Contains(got.Problems[0], "doesn't fit time.Time") || got.Format != "date-time" {
+		t.Errorf("a date on time.Time: %+v", got)
+	}
+	for _, bad := range []TextFormat{"iso", "time", ""} {
+		got := Text("bad", "Bad", netip.Prefix{}).Format(bad).export(nil)
+		if len(got.Problems) != 1 || !strings.Contains(got.Problems[0], "isn't one of") || got.Format != "" {
+			t.Errorf("format %q: %+v", bad, got)
+		}
 	}
 }
