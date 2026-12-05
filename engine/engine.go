@@ -103,6 +103,9 @@ type Key[V any] struct {
 	Kind   string
 	Schema string
 	Tags   []string
+	// FormatHint is what a Text key's text holds ("date-time", "date" or
+	// "time"), or "" (A19).
+	FormatHint string
 	// Complete is how the flag's value completes in the shell; nil means an
 	// enum's values, or else the shell's default, file names.
 	Complete *Completion

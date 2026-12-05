@@ -20,7 +20,7 @@ func (w *Writer[V]) adminKey(i int) storage.KeyInfo {
 		def = "******" // generated tables mask it already
 	}
 	return storage.KeyInfo{Path: k.Path, Desc: k.Desc, Kind: k.Kind, Mutable: k.Mutable, Default: def,
-		Enum: slices.Clone(k.Enum), Schema: k.Schema, Tags: slices.Clone(k.Tags)}
+		Enum: slices.Clone(k.Enum), Schema: k.Schema, Tags: slices.Clone(k.Tags), Format: k.FormatHint}
 }
 
 // AdminKeys implements storage.Admin.

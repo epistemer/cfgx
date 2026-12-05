@@ -238,6 +238,8 @@ func allKinds() *ir.App {
 			{Name: "none2", Desc: "empty list", Kind: ir.KindStrings, Default: str("")},
 			{Name: "cidr", Desc: "text", Kind: ir.KindText, Default: str("10.0.0.0/8"),
 				Type: &ir.Type{Path: "net/netip", Pkg: "netip", Name: "Prefix", Kind: "struct"}},
+			{Name: "opens", Desc: "a time", Kind: ir.KindText, Format: "date-time",
+				Type: &ir.Type{Path: "time", Pkg: "time", Name: "Time", Kind: "struct"}},
 			{Name: "port", Desc: "checked int", Kind: ir.KindInt, Default: str("80"),
 				Checks: []ir.Check{{Kind: ir.CheckMin, Args: []string{"1"}}, {Kind: ir.CheckMax, Args: []string{"65535"}}}},
 			// The golden file is compiled, so Validate names a real function

@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Lossy writes its value but always parses back to 1.
@@ -57,5 +58,26 @@ func TestTextMutable(t *testing.T) {
 	}
 	if ir := Text("c", "C", netip.Prefix{}).Mutable().export(nil); len(ir.Problems) != 0 {
 		t.Errorf("netip.Prefix: problems %q", ir.Problems)
+	}
+}
+
+// A Text key of time.Time is a date-time without saying so; Format sets or
+// overrides it; anything else has none (A19).
+func TestTextFormat(t *testing.T) {
+	if got := Text("at", "At", time.Time{}).export(nil).Format; got != "date-time" {
+		t.Errorf("time.Time: format %q", got)
+	}
+	if got := Text("cidr", "Range", netip.Prefix{}).export(nil).Format; got != "" {
+		t.Errorf("netip.Prefix: format %q", got)
+	}
+	if got := Text("on", "On", time.Time{}).Format(FormatDate).export(nil).Format; got != "date" {
+		t.Errorf("explicit date: format %q", got)
+	}
+	if got := Text("tod", "Time of day", time.Time{}).Format(FormatTime).export(nil).Format; got != "time" {
+		t.Errorf("explicit time: format %q", got)
+	}
+	ir := Text("bad", "Bad", netip.Prefix{}).Format("iso").export(nil)
+	if len(ir.Problems) != 1 || !strings.Contains(ir.Problems[0], `format "iso" isn't one of`) || ir.Format != "" {
+		t.Errorf("unknown format: %+v", ir)
 	}
 }

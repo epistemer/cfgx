@@ -216,6 +216,14 @@
           ],
           "description": "empty list"
         },
+        "opens": {
+          "description": "a time",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "path": {
           "default": "data//app.db",
           "description": "path",

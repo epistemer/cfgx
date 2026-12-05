@@ -44,6 +44,7 @@ type values struct {
 	KLabels  map[string]string
 	KNone2   []string
 	KCidr    netip.Prefix
+	KOpens   time.Time
 	KPort    int
 	KName    string
 	KCpus    int
@@ -286,6 +287,16 @@ var keys = [...]engine.Key[values]{
 		Schema: `{"default":"10.0.0.0/8","description":"text","type":"string"}`,
 	},
 	{
+		Path: "k.opens", Env: "K_K_OPENS", Flag: "k-opens",
+		Type: "time", Desc: "a time", Mutable: true, Quote: true,
+		Set:    func(v *values, raw string) error { return engine.ParseText(raw, &v.KOpens) },
+		IsSet:  func(v *values) bool { return engine.NonZero(v.KOpens) },
+		Show:   func(v *values) any { return engine.ShowText(v.KOpens) },
+		Format: func(v *values) (string, error) { return engine.FormatText(v.KOpens) },
+		Kind:   "text", FormatHint: "date-time",
+		Schema: `{"description":"a time","format":"date-time","type":"string"}`,
+	},
+	{
 		Path: "k.port", Env: "K_K_PORT", Flag: "k-port",
 		Type: "int", Desc: "checked int", Mutable: true, DefaultText: "80",
 		Set:    func(v *values, raw string) error { return engine.ParseInt(raw, &v.KPort) },
@@ -445,6 +456,7 @@ type K interface {
 	KLabels() map[string]string
 	KNone2() []string
 	KCidr() netip.Prefix
+	KOpens() time.Time
 	KPort() int
 	KName() string
 	KCpus() int
@@ -519,6 +531,9 @@ func (g *kGroup) KNone2() []string { return g.r.cur.Load().KNone2 }
 
 // KCidr returns k.cidr: text
 func (g *kGroup) KCidr() netip.Prefix { return g.r.cur.Load().KCidr }
+
+// KOpens returns k.opens: a time
+func (g *kGroup) KOpens() time.Time { return g.r.cur.Load().KOpens }
 
 // KPort returns k.port: checked int
 func (g *kGroup) KPort() int { return g.r.cur.Load().KPort }
@@ -702,69 +717,77 @@ func (u *Update) SetKCidr(v netip.Prefix) {
 // ResetKCidr removes k.cidr's stored value.
 func (u *Update) ResetKCidr() { u.e.Reset(20) }
 
+// SetKOpens sets k.opens: a time
+func (u *Update) SetKOpens(v time.Time) {
+	u.e.Set(21, func(c *values) { c.KOpens = v })
+}
+
+// ResetKOpens removes k.opens's stored value.
+func (u *Update) ResetKOpens() { u.e.Reset(21) }
+
 // SetKPort sets k.port: checked int
 func (u *Update) SetKPort(v int) {
-	u.e.Set(21, func(c *values) { c.KPort = v })
+	u.e.Set(22, func(c *values) { c.KPort = v })
 }
 
 // ResetKPort removes k.port's stored value.
-func (u *Update) ResetKPort() { u.e.Reset(21) }
+func (u *Update) ResetKPort() { u.e.Reset(22) }
 
 // SetKName sets k.name: checked string
 func (u *Update) SetKName(v string) {
-	u.e.Set(22, func(c *values) { c.KName = v })
+	u.e.Set(23, func(c *values) { c.KName = v })
 }
 
 // ResetKName removes k.name's stored value.
-func (u *Update) ResetKName() { u.e.Reset(22) }
+func (u *Update) ResetKName() { u.e.Reset(23) }
 
 // SetKCpus sets k.cpus: computed default
 func (u *Update) SetKCpus(v int) {
-	u.e.Set(23, func(c *values) { c.KCpus = v })
+	u.e.Set(24, func(c *values) { c.KCpus = v })
 }
 
 // ResetKCpus removes k.cpus's stored value.
-func (u *Update) ResetKCpus() { u.e.Reset(23) }
+func (u *Update) ResetKCpus() { u.e.Reset(24) }
 
 // SetKWait sets k.wait: checked duration
 func (u *Update) SetKWait(v time.Duration) {
-	u.e.Set(24, func(c *values) { c.KWait = v })
+	u.e.Set(25, func(c *values) { c.KWait = v })
 }
 
 // ResetKWait removes k.wait's stored value.
-func (u *Update) ResetKWait() { u.e.Reset(24) }
+func (u *Update) ResetKWait() { u.e.Reset(25) }
 
 // SetKRenamed sets k.nm: renamed
 func (u *Update) SetKRenamed(v string) {
-	u.e.Set(25, func(c *values) { c.KRenamed = v })
+	u.e.Set(26, func(c *values) { c.KRenamed = v })
 }
 
 // ResetKRenamed removes k.nm's stored value.
-func (u *Update) ResetKRenamed() { u.e.Reset(25) }
+func (u *Update) ResetKRenamed() { u.e.Reset(26) }
 
 // SetKDir sets k.dir: directory
 func (u *Update) SetKDir(v string) {
-	u.e.Set(26, func(c *values) { c.KDir = v })
+	u.e.Set(27, func(c *values) { c.KDir = v })
 }
 
 // ResetKDir removes k.dir's stored value.
-func (u *Update) ResetKDir() { u.e.Reset(26) }
+func (u *Update) ResetKDir() { u.e.Reset(27) }
 
 // SetKFk sets k.file_key: env only, renamed in the file
 func (u *Update) SetKFk(v string) {
-	u.e.Set(27, func(c *values) { c.KFk = v })
+	u.e.Set(28, func(c *values) { c.KFk = v })
 }
 
 // ResetKFk removes k.file_key's stored value.
-func (u *Update) ResetKFk() { u.e.Reset(27) }
+func (u *Update) ResetKFk() { u.e.Reset(28) }
 
 // SetKDay sets k.day: enum
 func (u *Update) SetKDay(v time.Weekday) {
-	u.e.Set(28, func(c *values) { c.KDay = v })
+	u.e.Set(29, func(c *values) { c.KDay = v })
 }
 
 // ResetKDay removes k.day's stored value.
-func (u *Update) ResetKDay() { u.e.Reset(28) }
+func (u *Update) ResetKDay() { u.e.Reset(29) }
 
 // Key names a mutable setting, for Change.Has.
 type Key string
@@ -790,6 +813,7 @@ const (
 	KeyKLabels  Key = "k.labels"
 	KeyKNone2   Key = "k.none2"
 	KeyKCidr    Key = "k.cidr"
+	KeyKOpens   Key = "k.opens"
 	KeyKPort    Key = "k.port"
 	KeyKName    Key = "k.name"
 	KeyKCpus    Key = "k.cpus"
@@ -848,6 +872,7 @@ type KValues struct {
 	Labels  map[string]string
 	None2   []string
 	Cidr    netip.Prefix
+	Opens   time.Time
 	Port    int
 	Name    string
 	Cpus    int
@@ -881,6 +906,7 @@ func (tv *Values) load(v *values) {
 	tv.K.Labels = v.KLabels
 	tv.K.None2 = v.KNone2
 	tv.K.Cidr = v.KCidr
+	tv.K.Opens = v.KOpens
 	tv.K.Port = v.KPort
 	tv.K.Name = v.KName
 	tv.K.Cpus = v.KCpus
@@ -914,6 +940,7 @@ func (tv *Values) store(v *values) {
 	v.KLabels = tv.K.Labels
 	v.KNone2 = tv.K.None2
 	v.KCidr = tv.K.Cidr
+	v.KOpens = tv.K.Opens
 	v.KPort = tv.K.Port
 	v.KName = tv.K.Name
 	v.KCpus = tv.K.Cpus
@@ -968,7 +995,7 @@ type Run struct {
 // them. The slice is a copy.
 func (c *Run) Args() []string { return slices.Clone(c.args) }
 
-var keysRun = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28}
+var keysRun = []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29}
 
 func newRun(s *engine.Snapshot[values], w *engine.Writer[values], args []string) *Run {
 	r := &root{cur: s, w: w}

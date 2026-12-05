@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"reflect"
 	"strings"
+	"time"
 
 	"github.com/epistemer/cfgx/internal/ir"
 )
@@ -17,6 +18,26 @@ type TextKey[T any] struct {
 }
 
 var textUnmarshaler = reflect.TypeFor[encoding.TextUnmarshaler]()
+
+// TextFormat is a hint about what a Text key's text holds, so a program that
+// reads the key's description (the JSON Schema, the store's KeyInfo) can offer
+// the right input for it. The set is closed; each is the JSON Schema format of
+// the same name.
+type TextFormat string
+
+// The formats.
+const (
+	// FormatDateTime is an RFC 3339 date and time, such as
+	// 2027-04-12T09:00:00Z. A Text key of time.Time has it unless
+	// Format says otherwise.
+	FormatDateTime TextFormat = "date-time"
+	// FormatDate is a calendar date, such as 2027-04-12.
+	FormatDate TextFormat = "date"
+	// FormatTime is a time of day, such as 09:00:00.
+	FormatTime TextFormat = "time"
+)
+
+var textFormats = map[TextFormat]bool{FormatDateTime: true, FormatDate: true, FormatTime: true}
 
 // Text declares a key whose getter returns T, a named type whose pointer
 // implements encoding.TextUnmarshaler, such as netip.Prefix. Files, env vars
@@ -38,6 +59,9 @@ func Text[T any](name, desc string, zero T) *TextKey[T] {
 		return ""
 	}, caller(1))
 	t := reflect.TypeFor[T]()
+	if t == reflect.TypeFor[time.Time]() {
+		k.format = string(FormatDateTime)
+	}
 	k.typ = &ir.Type{Name: t.Name(), Kind: t.Kind().String()}
 	if t.PkgPath() != "" {
 		k.typ.Path = t.PkgPath()
@@ -65,6 +89,22 @@ func Text[T any](name, desc string, zero T) *TextKey[T] {
 	if !reflect.ValueOf(&zero).Elem().IsZero() {
 		problem("Text's third argument only names the type; pass %s's zero value, and set a default with Default", t)
 	}
+	return k
+}
+
+// Format says what the key's text holds (A19): the generated JSON Schema
+// gives the value that format, and the store's KeyInfo.Format carries it, so
+// a settings page can offer a date input without naming the key. A key of
+// time.Time has FormatDateTime without it; use Format for a type whose text
+// is a date or a time of day.
+//
+//	dsl.Text("opens_on", "First day", civil.Date{}).Format(dsl.FormatDate)
+func (k *TextKey[T]) Format(f TextFormat) *TextKey[T] {
+	if !textFormats[f] {
+		k.problems = append(k.problems, fmt.Sprintf("format %q isn't one of dsl.FormatDateTime, dsl.FormatDate and dsl.FormatTime", f))
+		return k
+	}
+	k.format = string(f)
 	return k
 }
 

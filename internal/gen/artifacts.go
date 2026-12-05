@@ -383,6 +383,9 @@ func keySchema(k *KeyModel, nullable bool) map[string]any {
 		s["format"] = "uri"
 	default:
 		str()
+		if k.ir.Format != "" {
+			s["format"] = k.ir.Format
+		}
 	}
 	for _, c := range k.ir.Checks {
 		switch c.Kind {
@@ -538,6 +541,8 @@ func typeText(k *KeyModel) string {
 		return "secret"
 	case k.ir.Kind == ir.KindSecretFile:
 		return "secret file"
+	case k.ir.Format != "":
+		return k.FlagType + " (" + k.ir.Format + ")"
 	}
 	return k.FlagType
 }

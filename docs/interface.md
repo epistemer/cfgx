@@ -245,7 +245,7 @@ with type-checked modifiers.
 | `Location` | `*time.Location` | IANA name, `UTC` or `Local`; nil when unset |
 | `Strings`, `Ints`, `Durations` | `[]T` | flag repeatable or comma-separated (CSV: quote an item holding a comma); env comma-separated; a list in the config file. The layer that sets it replaces the whole list |
 | `StringMap` | `map[string]string` | env/flag `k=v,k2=v2`, flag repeatable; a map in the config file |
-| `Text(name, desc, zero T)` | `T` | any named `T` whose pointer implements `encoding.TextUnmarshaler` (`netip.Prefix`, your own types); `zero` only names the type. `.Default` needs `encoding.TextMarshaler` too |
+| `Text(name, desc, zero T)` | `T` | any named `T` whose pointer implements `encoding.TextUnmarshaler` (`netip.Prefix`, your own types); `zero` only names the type. `.Default` needs `encoding.TextMarshaler` too. A `time.Time` key has the format `date-time` (A19) |
 | `Group(name, desc, keys...)` | — | nesting; see §3.4 |
 
 Lists of *objects* (e.g. `upstreams: [{host, port}, …]`) are file-only and come
@@ -274,6 +274,7 @@ zone name (A6).
 | `.Alias(oldPath...)` | old file key / env / flag still accepted, with a deprecation warning. Renames only: a type or unit change needs a migration (open question §11) |
 | `.Deprecated(msg)` | warn when set |
 | `.Hidden()` | omitted from help and example files (still documented in `docs/CONFIG.md`) |
+| `.Format(f)` | Text keys only (A19): what the text holds, one of `dsl.FormatDateTime` (`date-time`, RFC 3339), `dsl.FormatDate` or `dsl.FormatTime`. A `time.Time` key has `FormatDateTime` without it. The closed set is the JSON Schema formats of the same names; it grows by amendment. The format is a hint: parsing and validation are unchanged |
 | `.Complete(c)` | completion: `dsl.Files("*.pem", ...)`, `dsl.Dirs()`, or `dsl.CompleteFunc(f)` with a top-level `func(toComplete string) []string`. Enums complete automatically |
 | `.Reloadable()` | value is re-read when the config file changes (§7; after v0.1.0) |
 | `.Mutable()` / `.Epoch(n)` | value can be changed at runtime and persisted (§4, §7) |
@@ -748,6 +749,7 @@ type KeyInfo struct {
 	Enum                   []string        // allowed values, if any
 	Schema                 json.RawMessage // JSON Schema of the value, for rendering forms
 	Tags                   []string
+	Format                 string // what a Text key's text holds: "date-time", "date", "time" or "" (A19)
 }
 
 type Setting struct {
@@ -929,3 +931,4 @@ warning: database.ssl_mode is deprecated, use database.sslmode (config.yaml:9:3)
 | 2026-11-24 | **A16.** With `App.Labels`, an `Enum` whose Go type has a `Label()` method (value receiver, no parameters, one result) gets no `settings.<key>.<value>` labels; the key's own label stays (§3.2, §5.5; [ADR 0009](adr/0009-enum-labels-from-the-type.md)). Reverses A14 for that case. `store.KeyInfo` doesn't list the typed values (question C2b, answered no). From Confab iteration 1, finding F3 (question C2). Direction chosen by epistemer on 2026-11-24; the structural test proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
 | 2026-11-24 | **A17.** `cfgx init -name <app>` names the app: the program, the cobra command, the config file, the generated artifacts and the env prefix. It defaults to the module path's last element, as before. A `-name` must be lower-case letters, digits and single dashes, starting with a letter, or init refuses it (§9). `go build .` still names a binary after the module path, so init builds with `-o <app>` and the README says so. From Confab iteration 1, finding F1 (question C3). Direction chosen by epistemer on 2026-11-24; the flag and its rule proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
 | 2026-12-01 | **A18.** The store's records are protobuf, not JSON (`meta/format` 2; a read-write `Open` upgrades a format 1 file in place, whole or not at all; a read-only one reads format 1 as it is), and `google.golang.org/protobuf` joins bbolt as a dependency of `cfgx/store` only (§2, §7.3; [ADR 0010](adr/0010-protobuf-records.md)). No exported name or signature changes. Applies epistemer's rule for binary serialization, found missing by the progress report of 2026-11-29 (§5.4); decided by Claude under ownership.md. | Clarification, no interface change |
+| 2026-12-05 | **A19.** A Text key can say what its text holds: `TextKey.Format(dsl.FormatDateTime \| dsl.FormatDate \| dsl.FormatTime)`, with `FormatDateTime` inferred for a `time.Time` key. The generated JSON Schema gives the value that `format`, `store.KeyInfo` gains a `Format` string, the generated `engine.Key` carries it, and `docs/CONFIG.md` shows it beside the type ([ADR 0011](adr/0011-key-format-hint.md)). Additive: no existing exported name or signature changes; the IR version is 21, so a schema built against an older cfgx fails with the version message. From Confab's findings F83 (the settings pages could not tell a time key from text). Decided by epistemer on 2026-12-05 (neozp D16). | Amendment |
