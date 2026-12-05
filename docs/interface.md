@@ -274,7 +274,7 @@ zone name (A6).
 | `.Alias(oldPath...)` | old file key / env / flag still accepted, with a deprecation warning. Renames only: a type or unit change needs a migration (open question §11) |
 | `.Deprecated(msg)` | warn when set |
 | `.Hidden()` | omitted from help and example files (still documented in `docs/CONFIG.md`) |
-| `.Format(f)` | Text keys only (A19): what the text holds, one of `dsl.FormatDateTime` (`date-time`, RFC 3339), or `dsl.FormatDate`. A `time.Time` key has `FormatDateTime` without it. The closed set is the JSON Schema formats of the same names; it grows by amendment. The format is a hint: parsing and validation are unchanged |
+| `.Format(f)` | Text keys only (A19): what the text holds, one of `dsl.FormatDateTime` (`date-time`, RFC 3339), or `dsl.FormatDate`. A `time.Time` key has `FormatDateTime` without it, and can have no other (it parses only RFC 3339 date-times). The closed set is the JSON Schema formats of the same names; it grows by amendment. The format is a hint: parsing and validation are unchanged |
 | `.Complete(c)` | completion: `dsl.Files("*.pem", ...)`, `dsl.Dirs()`, or `dsl.CompleteFunc(f)` with a top-level `func(toComplete string) []string`. Enums complete automatically |
 | `.Reloadable()` | value is re-read when the config file changes (§7; after v0.1.0) |
 | `.Mutable()` / `.Epoch(n)` | value can be changed at runtime and persisted (§4, §7) |
