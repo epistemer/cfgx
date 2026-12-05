@@ -13,6 +13,7 @@ taken for you, what's next, and what's waiting on you. The terms are in
   A19. A closed set (`date-time`, `date`), `TextKey.Format`, and
   `time.Time` inferred; the hint reaches the JSON Schema, `store.KeyInfo` and
   the docs. The IR version is 21, so an app regenerates once.
+- **Review:** Gemini 4 Carbon, two rounds ([review 0040](reviews/0040-gemini-a19-review.md)): `time` dropped from the set, `date` refused on `time.Time`, `""` allowed in the file schema, the generator checks the format.
 - **Next:** nothing in cfgx waits on anything.
 - **Waiting on you:** nothing.
 

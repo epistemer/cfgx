@@ -429,6 +429,10 @@ func TestChecks(t *testing.T) {
 	}{
 		{"empty description", func(a *ir.App) { a.Groups[0].Keys[0].Desc = " " }, "needs a description"},
 		{"format on a non-text key", func(a *ir.App) { a.Groups[0].Keys[0].Format = "date" }, "which only a Text key may have"},
+		{"date on a time.Time", func(a *ir.App) {
+			a.Groups[0].Keys[0] = ir.Key{Name: "when", Desc: "w", Kind: ir.KindText, Format: "date",
+				Type: &ir.Type{Path: "time", Pkg: "time", Name: "Time", Kind: "struct"}}
+		}, "parses only RFC 3339 date-times"},
 		{"unknown format", func(a *ir.App) {
 			a.Groups[0].Keys[0] = ir.Key{Name: "when", Desc: "w", Kind: ir.KindText, Format: "time",
 				Type: &ir.Type{Path: "time", Pkg: "time", Name: "Time", Kind: "struct"}}

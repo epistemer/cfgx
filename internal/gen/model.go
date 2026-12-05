@@ -522,9 +522,7 @@ func Build(app *ir.App, pkg string) (*Model, error) {
 			seen[k.Name] = true
 			km := &KeyModel{Index: len(m.Keys), Path: path + "." + k.Name, Desc: k.Desc, Pos: k.Pos}
 			km.declPath, km.ir, km.Kind, km.FormatHint = km.Path, k, string(k.Kind), k.Format
-			if k.Format != "" && (k.Kind != ir.KindText || !ir.ValidFormat(k.Format)) {
-				bad(k.Pos, "key %s has format %q, which only a Text key may have, and only date-time or date", km.Path, k.Format)
-			}
+			checkFormat(k, km.Path, bad)
 			if strings.TrimSpace(k.Desc) == "" {
 				bad(k.Pos, "key %s needs a description", km.Path)
 			}
@@ -896,9 +894,7 @@ func Build(app *ir.App, pkg string) (*Model, error) {
 				bad(k.Pos, "key %s needs a description", km.Path)
 			}
 			km.declPath, km.ir, km.Kind, km.FormatHint = km.Path, k, string(k.Kind), k.Format
-			if k.Format != "" && (k.Kind != ir.KindText || !ir.ValidFormat(k.Format)) {
-				bad(k.Pos, "key %s has format %q, which only a Text key may have, and only date-time or date", km.Path, k.Format)
-			}
+			checkFormat(k, km.Path, bad)
 			km.Getter = nm.pascal(k.Name)
 			km.Field = c.Name + km.Getter
 			km.Flag = dashed(k.Name)
@@ -1243,4 +1239,16 @@ func (m *Model) TopGroups() []*GroupModel {
 		}
 	}
 	return out
+}
+
+// checkFormat checks a key's format hint (A19): only a Text key has one, from
+// the closed set, and time.Time, which parses only RFC 3339 date-times, has
+// date-time and no other.
+func checkFormat(k ir.Key, path string, bad func(ir.Pos, string, ...any)) {
+	if k.Format != "" && (k.Kind != ir.KindText || !ir.ValidFormat(k.Format)) {
+		bad(k.Pos, "key %s has format %q, which only a Text key may have, and only date-time or date", path, k.Format)
+	}
+	if k.Kind == ir.KindText && k.Type != nil && k.Type.Path == "time" && k.Type.Name == "Time" && k.Format != "date-time" {
+		bad(k.Pos, "key %s is a time.Time, which parses only RFC 3339 date-times; its format is date-time, not %q", path, k.Format)
+	}
 }

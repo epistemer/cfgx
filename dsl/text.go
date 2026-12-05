@@ -28,8 +28,7 @@ type TextFormat string
 // The formats.
 const (
 	// FormatDateTime is an RFC 3339 date and time, such as
-	// 2027-04-12T09:00:00Z. A Text key of time.Time has it unless
-	// Format says otherwise.
+	// 2027-04-12T09:00:00Z. A Text key of time.Time always has it.
 	FormatDateTime TextFormat = "date-time"
 	// FormatDate is a calendar date, such as 2027-04-12.
 	FormatDate TextFormat = "date"
