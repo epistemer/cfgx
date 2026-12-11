@@ -4,6 +4,17 @@ All notable changes to cfgx are listed here. Versions follow
 [semantic versioning](https://semver.org). Until v1.0.0, a minor release
 may change the API; the changes will be listed here.
 
+## seal v0.1.0 (unreleased)
+
+### Added
+
+- A nested module, `github.com/epistemer/cfgx/seal`, seals a database field
+  under a key from configuration: AES-256-GCM bound to the field's name and
+  the row, the key's id in each value so keys rotate, keyed hashes for
+  lookups, and a keyring held in one `Secret` (interface A20,
+  [ADR 0012](docs/adr/0012-sealed-fields.md)). cfgx's root module is
+  unchanged.
+
 ## v0.5.0 (2026-12-05)
 
 ### Added

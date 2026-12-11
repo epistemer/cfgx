@@ -74,6 +74,20 @@ jobs:
           # A filter that matched nothing would pass; make sure it ran.
           grep -q -- '--- PASS: TestLeak_' leak.log
 
+      # seal is a module of its own (interface A20, ADR 0012).
+      - name: seal module
+        working-directory: seal
+        run: |
+          go vet ./...
+          go test -race ./...
+
+      - name: seal staticcheck and fuzz (30s)
+        if: matrix.os == 'ubuntu-latest' && matrix.go == '1.27.x'
+        working-directory: seal
+        run: |
+          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+          go test -run '^$' -fuzz '^FuzzOpen$' -fuzztime 30s .
+
       - name: Fuzz (30s per target)
         if: matrix.os == 'ubuntu-latest' && matrix.go == '1.27.x'
         run: |

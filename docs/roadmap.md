@@ -397,6 +397,19 @@ from Confab's F83. [ADR 0011](adr/0011-key-format-hint.md), interface A19.
 
 ---
 
+## M15 — Sealed fields (`seal`)
+
+**Goal:** an app keeps a secret field in its database, sealed under a key from
+configuration, and rotates the key. Asked for in neozp#31, from ZaynPay's
+FN-25. [ADR 0012](adr/0012-sealed-fields.md), interface A20.
+
+| ✓ | ID | Item | Size | Done when |
+|---|----|------|------|-----------|
+| ☑ | M15.1 | The nested module `seal`: keyring, fields, seal and open bound to field and row, rotation, keyed hashes, masked printing | S | Tests for binding, tampering, rotation, key forms and leaks; `FuzzOpen`; CI runs the module |
+| ☐ | M15.2 | Release `seal/v0.1.0` | S | Tag pushed |
+
+---
+
 ## After v0.1.0 (ordered backlog)
 
 1. **Reloadable keys** ([implementation.md §3.7](implementation.md)). The DSL
