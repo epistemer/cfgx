@@ -4,6 +4,19 @@ Newest first. Every working session adds an entry: what landed, the decisions
 taken for you, what's next, and what's waiting on you. The terms are in
 [ownership.md](ownership.md).
 
+## 2026-12-11: M15, sealed fields (`seal`)
+
+- **Asked by you:** neozp#31, for ZaynPay's prepaid codes (FN-25): seal a
+  field to its row under a key from configuration, with rotation.
+- **Decided for you:** [ADR 0012](adr/0012-sealed-fields.md), interface A20,
+  under neozp D19 (an additive change is the package's call). A nested module
+  `cfgx/seal`; AES-256-GCM with a per-field key from HKDF; the field, row and
+  key id bound; the keyring as `id:key` entries in one `Secret`; keyed hashes
+  per key for lookups.
+- **Landed:** M15.1.
+- **Next:** M15.2, the tag `seal/v0.1.0`.
+- **Waiting on you:** the tag push, which the cloud can't make.
+
 ## 2026-12-05: M14, a key format hint, v0.5.0
 
 - **Asked by you:** epistemer decided on 2026-12-05 (neozp D16) that a key

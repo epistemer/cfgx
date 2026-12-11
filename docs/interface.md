@@ -681,6 +681,34 @@ Secret defaults:
 - can't be `Mutable` in v0.1.0, since bbolt doesn't encrypt; the generator
   rejects it
 
+### 7.1.1 Sealed fields (`cfgx/seal`, A20)
+
+A nested module, `github.com/epistemer/cfgx/seal`, seals a value an app must
+keep in its database but never in the clear, under a key from configuration
+([ADR 0012](adr/0012-sealed-fields.md)):
+
+```go
+type Key struct{ ID string; Secret cfgx.Secret } // 32 bytes, base64 or hex
+func New(current Key, older ...Key) (*Keyring, error)
+func Parse(s cfgx.Secret) (*Keyring, error) // "id:key,id:key", current first
+func GenerateKey() (string, error)
+func KeyID(sealed []byte) (string, error)
+
+func (r *Keyring) Field(name string) Field // once per field, at start-up
+func (f Field) Seal(row string, plaintext []byte) ([]byte, error)
+func (f Field) Open(row string, sealed []byte) ([]byte, error)
+func (f Field) OpenSecret(row string, sealed []byte) (cfgx.Secret, error)
+func (f Field) Current(sealed []byte) (bool, error)
+func (f Field) Reseal(row string, sealed []byte) ([]byte, bool, error)
+func (f Field) Hash(value []byte) (string, error) // "id:hex", current key
+func (f Field) Hashes(value []byte) []string      // under every key
+```
+
+AES-256-GCM with a random nonce, bound to the field's name and the row; each
+value starts with its key's id, so a keyring with old keys opens old values
+while they are re-sealed. Errors: `ErrKey`, `ErrUnknownKey`, `ErrFormat`,
+`ErrOpen`. A keyring and a field print their key ids, never their keys.
+
 ### 7.2 Reloadable and Mutable keys
 
 - **Getters always return the current value.** Consumers don't change.
@@ -932,3 +960,4 @@ warning: database.ssl_mode is deprecated, use database.sslmode (config.yaml:9:3)
 | 2026-11-24 | **A17.** `cfgx init -name <app>` names the app: the program, the cobra command, the config file, the generated artifacts and the env prefix. It defaults to the module path's last element, as before. A `-name` must be lower-case letters, digits and single dashes, starting with a letter, or init refuses it (§9). `go build .` still names a binary after the module path, so init builds with `-o <app>` and the README says so. From Confab iteration 1, finding F1 (question C3). Direction chosen by epistemer on 2026-11-24; the flag and its rule proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
 | 2026-12-01 | **A18.** The store's records are protobuf, not JSON (`meta/format` 2; a read-write `Open` upgrades a format 1 file in place, whole or not at all; a read-only one reads format 1 as it is), and `google.golang.org/protobuf` joins bbolt as a dependency of `cfgx/store` only (§2, §7.3; [ADR 0010](adr/0010-protobuf-records.md)). No exported name or signature changes. Applies epistemer's rule for binary serialization, found missing by the progress report of 2026-11-29 (§5.4); decided by Claude under ownership.md. | Clarification, no interface change |
 | 2026-12-05 | **A19.** A Text key can say what its text holds: `TextKey.Format(dsl.FormatDateTime \| dsl.FormatDate)`, with `FormatDateTime` inferred for a `time.Time` key. The generated JSON Schema gives the value that `format`, `store.KeyInfo` gains a `Format` string, the generated `engine.Key` carries it, and `docs/CONFIG.md` shows it beside the type ([ADR 0011](adr/0011-key-format-hint.md)). Additive: no existing exported name or signature changes; the IR version is 21, so a schema built against an older cfgx fails with the version message. From Confab's findings F83 (the settings pages could not tell a time key from text). Decided by epistemer on 2026-12-05 (neozp D16). | Amendment |
+| 2026-12-11 | **A20.** A nested module `github.com/epistemer/cfgx/seal` seals a database field under a configured key: AES-256-GCM bound to the field's name and the row, a key id in each value for rotation, keyed hashes for lookups, the keyring in one `Secret` (§7.1.1, [ADR 0012](adr/0012-sealed-fields.md)). Additive: the root module is unchanged. Asked for in neozp#31 (ZaynPay's FN-25); its shape decided by Claude under neozp D19, overturnable. | Amendment |
