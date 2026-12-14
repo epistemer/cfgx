@@ -4,7 +4,7 @@ All notable changes to cfgx are listed here. Versions follow
 [semantic versioning](https://semver.org). Until v1.0.0, a minor release
 may change the API; the changes will be listed here.
 
-## seal v0.1.1 (unreleased)
+## seal v0.1.1 (2026-12-14)
 
 ### Fixed
 
