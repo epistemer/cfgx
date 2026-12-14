@@ -4,7 +4,16 @@ All notable changes to cfgx are listed here. Versions follow
 [semantic versioning](https://semver.org). Until v1.0.0, a minor release
 may change the API; the changes will be listed here.
 
-## seal v0.1.0 (unreleased)
+## seal v0.1.1 (unreleased)
+
+### Fixed
+
+- A key entry written the wrong way round, `secret:id`, no longer shows the
+  secret in the error: `seal.New` and `seal.Parse` now name a bad key by its
+  place ("key 2"), never by its id, since the id may be the secret. The
+  repeated-id error reads "keys 1 and 2 have the same id".
+
+## seal v0.1.0
 
 ### Added
 
