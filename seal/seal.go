@@ -74,18 +74,20 @@ type Keyring struct {
 func New(current Key, older ...Key) (*Keyring, error) {
 	all := append([]Key{current}, older...)
 	r := &Keyring{keys: make([]*key, 0, len(all))}
-	seen := map[string]bool{}
+	seen := map[string]int{}
 	for i, k := range all {
 		if err := checkID(k.ID); err != nil {
 			return nil, fmt.Errorf("%w: key %d: %v", ErrKey, i+1, err)
 		}
-		if seen[k.ID] {
-			return nil, fmt.Errorf("%w: key id %q appears twice", ErrKey, k.ID)
+		// Errors name a key by its place, never by its id: a key written
+		// secret:id puts the secret where the id goes.
+		if j, ok := seen[k.ID]; ok {
+			return nil, fmt.Errorf("%w: keys %d and %d have the same id", ErrKey, j, i+1)
 		}
-		seen[k.ID] = true
+		seen[k.ID] = i + 1
 		raw, err := decodeKey(k.Secret.Reveal())
 		if err != nil {
-			return nil, fmt.Errorf("%w: key %q: %v", ErrKey, k.ID, err)
+			return nil, fmt.Errorf("%w: key %d: %v", ErrKey, i+1, err)
 		}
 		r.keys = append(r.keys, &key{id: k.ID, raw: func() []byte { return raw }})
 	}

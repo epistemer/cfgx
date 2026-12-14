@@ -344,3 +344,31 @@ func FuzzOpen(f *testing.F) {
 		}
 	})
 }
+
+// An entry written secret:id puts the secret where the id goes. No error may
+// then show it, whatever the secret looks like (review of 2026-12-14).
+func TestSwappedEntryNeverShows(t *testing.T) {
+	for _, secret := range []string{
+		hex.EncodeToString(bytes.Repeat([]byte{0x42}, 16)),                   // 32 hex characters
+		base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{0xfb}, 24)), // 32 base64 characters
+		"0123456789abcdefghijklmnopqrstuv",
+	} {
+		for _, spec := range []string{secret + ":2026-12", "k1:" + keyOf(1) + "," + secret + ":old", secret + ":" + secret} {
+			_, err := seal.Parse(cfgx.NewSecret(spec))
+			if !errors.Is(err, seal.ErrKey) {
+				t.Fatalf("Parse(%q): %v, want ErrKey", spec, err)
+			}
+			if strings.Contains(err.Error(), secret) {
+				t.Errorf("the error shows the secret: %v", err)
+			}
+		}
+		_, err := seal.New(seal.Key{ID: secret, Secret: cfgx.NewSecret("2026-12")})
+		if err == nil || strings.Contains(err.Error(), secret) {
+			t.Errorf("New with swapped fields: %v", err)
+		}
+		_, err = seal.New(seal.Key{ID: secret, Secret: cfgx.NewSecret(keyOf(1))}, seal.Key{ID: secret, Secret: cfgx.NewSecret(keyOf(2))})
+		if err == nil || strings.Contains(err.Error(), secret) {
+			t.Errorf("New with a repeated id: %v", err)
+		}
+	}
+}
