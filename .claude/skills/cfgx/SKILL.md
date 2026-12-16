@@ -17,6 +17,8 @@ docs/interface.md is the locked contract, and
 no other neozp package; for `App.Labels`, the genx and i18n skills cover
 the other half.
 
+Release tags this skill is written for: `v0.5.0`, `seal/v0.1.1`.
+
 This file covers the workflow, the naming rules and the gotchas.
 [reference.md](reference.md) lists every key type, modifier, rule and
 generated identifier.
