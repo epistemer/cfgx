@@ -148,7 +148,7 @@ func main() {
 			return err
 		}
 		defer s.Close()
-		h, err := s.Store().History("rate.limit", 0)
+		h, err := s.Store().History(settings.KeyRateLimit, 0)
 		if err != nil {
 			return err
 		}

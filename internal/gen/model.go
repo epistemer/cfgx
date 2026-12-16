@@ -37,6 +37,9 @@ type Model struct {
 	// store.
 	StoreIdx   int
 	StoreAlias string // cfgx/store's name in the generated file
+	// Settings are the keys of the groups, which get a generated Key
+	// variable in an app with a store; a command's arguments don't.
+	Settings []*KeyModel
 	// Labels is set by App.Labels: RenderLabels then writes L10n, the
 	// labels of the groups, keys and enum values, in that order.
 	Labels bool
@@ -775,13 +778,16 @@ func Build(app *ir.App, pkg string) (*Model, error) {
 			m.StoreAlias = imp.name("github.com/epistemer/cfgx/store", "store")
 		}
 	}
+	if m.StoreAlias != "" {
+		m.Settings = slices.Clone(m.Keys) // the groups' keys; arguments come later
+		claim("Key", app.StorePos, "type naming keys")
+		for _, k := range m.Settings {
+			claim("Key"+k.Getter, k.Pos, "variable naming "+k.Path)
+		}
+	}
 	if len(m.Mutable) > 0 {
 		claim("Update", app.StorePos, "type for writes to mutable keys")
-		claim("Key", app.StorePos, "type naming mutable keys")
 		claim("Change", app.StorePos, "type for OnChange")
-		for _, k := range m.Mutable {
-			claim("Key"+k.Getter, k.Pos, "constant naming "+k.Path)
-		}
 	}
 	for _, c := range app.Commands {
 		if !token.IsIdentifier(c.Name) || !token.IsExported(c.Name) {

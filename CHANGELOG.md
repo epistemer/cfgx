@@ -4,6 +4,25 @@ All notable changes to cfgx are listed here. Versions follow
 [semantic versioning](https://semver.org). Until v1.0.0, a minor release
 may change the API; the changes will be listed here.
 
+## v0.6.0 (unreleased)
+
+### Changed (breaking)
+
+- A setting is named by a typed `store.Key`, not a string (interface A21).
+  `Store.Get`, `History`, `Update` and `Reset` take `Key`, and `KeyInfo.Key`
+  is a `Key`. An app with a store gets a `settings.Key<Getter>` variable for
+  every key of its groups, static ones included; the generated `Key` is now
+  `store.Key`, and the `KeyX` constants of mutable keys are variables.
+  Replace `Store().Get("rate.limit")` with
+  `Store().Get(settings.KeyRateLimit)`, `map[string]string{...}` with
+  `map[settings.Key]string{...}`, and a key's text with `KeyInfo.Key.Path()`.
+  Regenerate. JSON of a `KeyInfo` or `Setting` is unchanged.
+
+### Added
+
+- `(*store.Store).Lookup(path)` turns a path from a form or a URL into a
+  `Key`, when it is one of the command's keys.
+
 ## seal v0.1.1 (2026-12-14)
 
 ### Fixed

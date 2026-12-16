@@ -4,6 +4,23 @@ Newest first. Every working session adds an entry: what landed, the decisions
 taken for you, what's next, and what's waiting on you. The terms are in
 [ownership.md](ownership.md).
 
+## 2026-12-16: typed setting keys (A21, v0.6.0 in review)
+
+- **Asked by you:** neozp has no magic strings; a misspelling is caught when
+  the app builds, not in review. A settings page called
+  `Store().Get("some.key")` with literals.
+- **Decided for you:** interface A21 (breaking, so epistemer's; taken under
+  your standing rule to take the default and list it): `store.Key`, a struct;
+  generated `Key<Getter>` variables for every key of the groups in an app with
+  a store; `Lookup` for text from a form; no `UnmarshalText`. The defaults are
+  listed in A21.
+- **Landed:** the change, with the store tests, the e2e scripts and the
+  mutable golden updated. The examples have no store, so their generated code
+  is unchanged.
+- **Next:** the tag `v0.6.0` after the cross-model review. ui's theme schema
+  test app regenerates on its next cfgx bump.
+- **Waiting on you:** the tag push, which the cloud can't make.
+
 ## 2026-12-11: M15, sealed fields (`seal`)
 
 - **Asked by you:** neozp#31, for ZaynPay's prepaid codes (FN-25): seal a

@@ -248,6 +248,19 @@ type {{.Name}} interface {
 {{- end}}
 }
 {{end}}
+{{- if .StoreAlias}}
+// Key names a setting, for the Store's Get, Update, Reset and History and
+// for Change.Has. A misspelled Key is a compile error; text from a form
+// becomes one through Store().Lookup.
+type Key = {{.StoreAlias}}.Key
+
+// The settings.
+var (
+{{- range .Settings}}
+	Key{{.Getter}} = {{$.StoreAlias}}.NewKey({{printf "%q" .Path}})
+{{- end}}
+)
+{{end -}}
 {{- if .Mutable}}
 // Update collects changes to mutable settings for a command's Update, which
 // applies them together or not at all. A setter's value is stored as text
@@ -263,16 +276,6 @@ func (u *Update) Set{{.Getter}}(v {{.GoType}}) {
 // Reset{{.Getter}} removes {{.Path}}'s stored value.
 func (u *Update) Reset{{.Getter}}() { u.e.Reset({{.Index}}) }
 {{end}}
-// Key names a mutable setting, for Change.Has.
-type Key string
-
-// The mutable settings.
-const (
-{{- range .Mutable}}
-	Key{{.Getter}} Key = {{printf "%q" .Path}}
-{{- end}}
-)
-
 // Change lists the settings whose values a write changed, for OnChange.
 type Change struct{ keys []Key }
 
@@ -435,7 +438,7 @@ func (c *{{.Name}}) OnChange(fn func(Change)) {
 	c.r.w.OnChange(func(paths []string) {
 		keys := make([]Key, len(paths))
 		for i, p := range paths {
-			keys[i] = Key(p)
+			keys[i] = {{$.StoreAlias}}.NewKey(p)
 		}
 		fn(Change{keys: keys})
 	})
