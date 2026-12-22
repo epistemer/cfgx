@@ -445,7 +445,8 @@ brief.
 This file lives in cfgx's repository at `.claude/skills/cfgx/SKILL.md`
 (https://github.com/epistemer/cfgx), with an identical copy for agy at
 `.agents/skills/cfgx/SKILL.md`. When the exported API changes, update this file
-in the same pull request and copy it over the `.agents` copy. When you
+and [reference.md](reference.md) in the same pull request and copy both over
+the `.agents` copies. When you
 prepare a release, bump the "Written for" line and add the new tag to the
 line "Release tags this skill is written for:". CI (neozp's
 `tools/agents/check`) fails when the copies differ, when the API changed but
