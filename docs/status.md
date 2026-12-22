@@ -4,6 +4,16 @@ Newest first. Every working session adds an entry: what landed, the decisions
 taken for you, what's next, and what's waiting on you. The terms are in
 [ownership.md](ownership.md).
 
+## 2026-12-22: no Arabic written in the repository
+
+- **Asked by you:** no Arabic letter in the code, and the English written
+  beside one goes with it (2026-12-22).
+- **Landed:** the example's label test makes a translation from the
+  label's text (`translated`) instead of holding one.
+- **How it got in:** the test wrote a second language by hand, and nothing
+  looked for it. neozp's `tools/agents/check` now does.
+- No change to the exported API.
+
 ## 2026-12-22: the review of typed setting keys (A21)
 
 - **Reviewed** by Gemini Neon (High), the cross-model review A21 waited for.
