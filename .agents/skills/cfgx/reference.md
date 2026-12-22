@@ -103,12 +103,13 @@ and every command that loads a also loads b.
   `string(settings.KeyX)` or a `KeyInfo.Key`, never a literal.
 - `Setting`: KeyInfo (`Key`, `Description`, `Type`, `Mutable`,
   `Default`, `Enum`, `Schema`, `Tags`, `Format`: `store.FormatDateTime`
-  (`date-time`), `store.FormatDate` (`date`) or empty, v0.5.0), plus `Value` (canonical text),
+  (`date-time`), `store.FormatDate` (`date`) or empty, v0.5.0), plus `Value` (a mutable key's canonical text; a static key's value as
+  `config explain` shows it, secrets masked),
   `Source` (display text), `Shadowed`, `Change *Record` and `Invalid`.
-- `Update(ctx, map[string]string, opts...)` and `Reset(ctx, []string, opts...)`
+- `Update(ctx, map[string]string, opts...) error` and `Reset(ctx, []string, opts...) error`
   write canonical text, all or nothing. Writing back the `Value` that `Get`
   returned changes nothing.
-- `History(key, limit) []Record`: newest first, at most 1000 kept. A
+- `History(key, limit) ([]Record, error)`: newest first, at most 1000 kept. A
   `Record` has `Value`, `Epoch`, `UpdatedAt`, `UpdatedBy`, `Reason` and
   `Reset`.
 - `DB()` is the shared `*bbolt.DB` for the app's own buckets; `Bucket()`
@@ -123,12 +124,12 @@ and every command that loads a also loads b.
 | Identifier | What |
 |---|---|
 | `Parse(cfgx.Secret) (*Keyring, error)` | A keyring from `"id:key,id:key"`, the current key first |
-| `New(current Key, older ...Key)`, `Key{ID string; Secret cfgx.Secret}` | A keyring from separate keys. A key is 32 bytes (`KeySize`) in base64 or hex; an id is 1–32 of letters, digits, `.`, `-`, `_` |
+| `New(current Key, older ...Key) (*Keyring, error)`, `Key{ID string; Secret cfgx.Secret}` | A keyring from separate keys. A key is 32 bytes (`KeySize`) in base64 or hex; an id is 1–32 of letters, digits, `.`, `-`, `_` |
 | `GenerateKey() (string, error)` | A new key, base64 |
 | `KeyID(sealed) (string, error)` | The id a value was sealed under, without the key |
-| `r.Field(name) Field`, `r.Current()`, `r.IDs()` | A field's keys, derived once at start-up (an empty name panics); the current key's id; every id, current first |
-| `f.Seal(row, plain)`, `f.Open(row, sealed)`, `f.OpenSecret(row, sealed)` | Seal under the current key, bound to the field's name and row; open to `[]byte` or a `cfgx.Secret` |
-| `f.Current(sealed)`, `f.Reseal(row, sealed) (out, changed, err)` | Rotation: is it under the current key; re-seal it under the current key |
+| `r.Field(name) Field`, `r.Current() string`, `r.IDs() []string` | A field's keys, derived once at start-up (an empty name panics); the current key's id; every id, current first |
+| `f.Seal(row, plain) ([]byte, error)`, `f.Open(row, sealed) ([]byte, error)`, `f.OpenSecret(row, sealed) (cfgx.Secret, error)` | Seal under the current key, bound to the field's name and row; open to `[]byte` or a `cfgx.Secret` |
+| `f.Current(sealed) (bool, error)`, `f.Reseal(row, sealed) (out, changed, err)` | Rotation: is it under the current key; re-seal it under the current key |
 | `f.Hash(value) (string, error)`, `f.Hashes(value) []string` | Keyed HMAC-SHA-256, `"id:hex"`, under the current key; under every key, for lookups across a rotation |
 | `ErrKey`, `ErrUnknownKey`, `ErrFormat`, `ErrOpen` | Sentinels for `errors.Is` |
 

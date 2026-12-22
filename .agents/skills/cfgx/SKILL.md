@@ -47,9 +47,11 @@ internal/settings/zz_settings.go   generated; never edit
   then create the two settings files above.
 - **After every schema change**, run `go generate ./...` and commit the
   generated files. In CI, `go tool cfgx gen -check ./schema` (run from
-  `internal/settings`) fails if any of them is stale. Generated code from
-  an older cfgx fails with the IR version message (21 since v0.5.0) after
-  an upgrade: regenerate.
+  `internal/settings`) fails if any of them is stale; after a cfgx upgrade,
+  regenerate. Generated code refers to `engine.GeneratedV1`, so code from a
+  generator the engine no longer matches fails to compile. `cfgx gen` itself
+  stops with an IR version message (21 since v0.5.0) when `cfgx/dsl` and
+  `cmd/cfgx` come from different cfgx versions: bring both to one version.
 - `cfgx gen` writes into the package of the directory it runs in, as
   `go generate` runs it. Running it from the module root with a path fails
   with a confusing error about computed methods "in package main".
@@ -245,7 +247,8 @@ hash, err := codes.Hash([]byte(plain))          // "id:hex", for a unique index
   `seal.New(current, older...)` builds a keyring from separate
   `seal.Key{ID, Secret}` values instead of one string.
 - Rotate: put the new key first and keep the old ones; re-seal each value
-  whose `codes.Current(sealed)` is false with `codes.Reseal(row, sealed)`,
+  where `ok, err := codes.Current(sealed)` gives false (an error is a value
+  that doesn't parse) with `codes.Reseal(row, sealed)`,
   in a job of the app's own; then drop the old key. `seal.KeyID(sealed)`
   reads the id without the key.
 - Errors, for `errors.Is`: `seal.ErrKey` (a bad key or keyring),
@@ -260,8 +263,10 @@ hash, err := codes.Hash([]byte(plain))          // "id:hex", for a unique index
 
 - Modifiers check values at load time: `Required`, `Min`, `Max`, `Range`,
   `Len`, `Pattern`. **"Set" means non-zero**: `0`, `""` and `false` count
-  as unset. So `Required` on a bool or int rejects false or 0, and an
-  explicit `0` can't override a non-zero default. If zero must mean
+  as unset. So `Required` on a bool or int rejects false or 0. An explicit
+  `0`, `""` or `false` in a later source (file, env var, flag) does replace
+  a non-zero default, and the zero it leaves then counts as unset for
+  `Required`, the other modifiers, `Validate` and rules. If zero must mean
   something, use an `Enum` or a range that leaves zero out.
 - `.Validate(f)` and `.DefaultFunc(f)` take a **top-level exported
   function** in a package the generated code can import. It can't be in
@@ -439,7 +444,10 @@ brief.
 
 This file lives in cfgx's repository at `.claude/skills/cfgx/SKILL.md`
 (https://github.com/epistemer/cfgx), with an identical copy for agy at
-`.agents/skills/cfgx/SKILL.md`. When the public API changes, update this file
-in the same pull request, bump the "Written for" line, and copy it over the
-`.agents` copy; CI fails when the copies differ. Apps vendor
+`.agents/skills/cfgx/SKILL.md`. When the exported API changes, update this file
+in the same pull request and copy it over the `.agents` copy. When you
+prepare a release, bump the "Written for" line and add the new tag to the
+line "Release tags this skill is written for:". CI (neozp's
+`tools/agents/check`) fails when the copies differ, when the API changed but
+this file didn't, and when a release or a pushed tag isn't on that line. Apps vendor
 it with neozp's `tools/skills/sync`.
