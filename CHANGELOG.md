@@ -4,7 +4,7 @@ All notable changes to cfgx are listed here. Versions follow
 [semantic versioning](https://semver.org). Until v1.0.0, a minor release
 may change the API; the changes will be listed here.
 
-## v0.6.0 (unreleased)
+## v0.6.0 (2026-12-22)
 
 ### Changed (breaking)
 
