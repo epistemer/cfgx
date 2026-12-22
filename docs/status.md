@@ -19,6 +19,8 @@ taken for you, what's next, and what's waiting on you. The terms are in
   with nothing mutable.
 - **Added** the other tests it listed: keys of no command in every method, the
   names the generator claims, JSON both ways.
+- **Skill** updated for `v0.6.0` after its pull request (#58) merged: typed
+  keys in place of `string(settings.KeyX)`.
 - **Next:** a Gemini look at these fixes, which are Claude's, then `v0.6.0`.
 - **Waiting on you:** nothing.
 
@@ -45,6 +47,19 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Next:** the tag `v0.6.0` after the cross-model review. ui's theme schema
   test app regenerates on its next cfgx bump.
 - **Waiting on you:** the tag push, which the cloud can't make.
+
+## 2026-12-16: project skills for Claude and Gemini (docs and CI only)
+
+- **Asked by you:** "Add skills to the repos" (2026-12-16): the neozp skills
+  lived only in `~/.claude/skills` on one computer, so cloud sessions and agy
+  never loaded them.
+- **Landed:** `.claude/skills/cfgx/SKILL.md`, brought up to this repository's
+  current release, plus neozp's design rules (`.claude/skills/neozp/`,
+  vendored from epistemer/neozp); identical copies in `.agents/skills/` for
+  agy; `AGENTS.md` with a Skills section, which `CLAUDE.md` and
+  `GEMINI.md` import; a `Skills` CI job that fails when the copies differ.
+- **Next:** update the skill in the same pull request as any public API
+  change.
 
 ## 2026-12-11: M15, sealed fields (`seal`)
 
