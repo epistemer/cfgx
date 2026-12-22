@@ -21,6 +21,7 @@ taken for you, what's next, and what's waiting on you. The terms are in
   names the generator claims, JSON both ways.
 - **Skill** updated for `v0.6.0` after its pull request (#58) merged: typed
   keys in place of `string(settings.KeyX)`.
+  Neon read it and found three small wording gaps, now fixed.
 - **Next:** a Gemini look at these fixes, which are Claude's, then `v0.6.0`.
 - **Waiting on you:** nothing.
 

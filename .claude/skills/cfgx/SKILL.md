@@ -10,7 +10,8 @@ the nested module `github.com/epistemer/cfgx/seal`. Since v0.3.1: the
 store keeps its records as protobuf (v0.4.0, no downgrade), the locked-store
 error names both ways out (v0.4.1), a Text key carries a `Format` hint
 (v0.5.0), `seal` seals database fields (seal v0.1.0), and the store names a
-setting by a typed `Key`, not a string (v0.6.0, breaking). Look at the
+setting by a typed `Key`, not a string (v0.6.0, breaking: the store examples
+here don't compile on v0.5.0). Look at the
 version in the app's go.mod; if it's newer, read cfgx's CHANGELOG.md for
 changes since then. The source is https://github.com/epistemer/cfgx; its
 docs/interface.md is the locked contract, and
@@ -123,8 +124,8 @@ fails the build, not a code review. In cfgx:
   // app: s.LogFormat() is a logfmt.Format; compare with logfmt.JSON
   ```
 
-- **Every key of an app with a store has a typed name**, static keys
-  included: `settings.KeyRateLimit` is a `settings.Key` (`store.Key`), and
+- **Every key of a group in an app with a store has a typed name**, static
+  keys included (a command's `Args` have none): `settings.KeyRateLimit` is a `settings.Key` (`store.Key`), and
   `store.Store`'s `Get`, `Update`, `Reset` and `History` and `Change.Has`
   take nothing else. It's a variable of a struct type, so a literal doesn't
   compile, and neither does a string `const` or `string(settings.KeyRateLimit)`.
@@ -238,8 +239,12 @@ dsl.Secret("seal_keys", "Keys that seal stored codes").Required()
 const fieldStockCode = "stock_codes.secret"
 
 keys, err := seal.Parse(s.SecretsSealKeys()) // at start-up
-codes := keys.Field(fieldStockCode)          // once per field; keep the Field
+if err != nil {
+	return err
+}
+codes := keys.Field(fieldStockCode) // once per field; keep the Field
 
+// check err after each of these
 sealed, err := codes.Seal(rowID, []byte(plain)) // store in a bytea column
 secret, err := codes.OpenSecret(rowID, sealed)  // a cfgx.Secret; Open gives []byte
 hash, err := codes.Hash([]byte(plain))          // "id:hex", for a unique index

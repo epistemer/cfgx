@@ -105,7 +105,7 @@ and every command that loads a also loads b.
   a form or a URL; false when there is none.
 - `Key` (a struct): `Path()`, `String()`, `IsZero()`, `MarshalText` (the
   path), and no `UnmarshalText`. `NewKey(path)` is for generated code. Every
-  method refuses the zero `Key`.
+  `Store` method that takes a `Key` refuses the zero one.
 - `Setting`: KeyInfo (`Key`, `Description`, `Type`, `Mutable`,
   `Default`, `Enum`, `Schema`, `Tags`, `Format`: `store.FormatDateTime`
   (`date-time`), `store.FormatDate` (`date`) or empty, v0.5.0), plus `Value` (a mutable key's canonical text; a static key's value as
