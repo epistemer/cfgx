@@ -6,7 +6,7 @@ package store
 // name is a compile error. Key is a struct, so an untyped string constant
 // can't stand in for one.
 //
-// The zero Key names no setting.
+// The zero Key names no setting, and every method of Store refuses it.
 type Key struct{ path string }
 
 // NewKey is for generated code, which declares each setting's Key once.
@@ -25,5 +25,6 @@ func (k Key) IsZero() bool { return k.path == "" }
 
 // MarshalText gives the path, so a KeyInfo or a Setting encodes to JSON as
 // it did when Key was a string. There is no UnmarshalText: text becomes a
-// Key only through Lookup.
+// Key only through Lookup, so a KeyInfo or a Setting doesn't decode from the
+// JSON it encodes to.
 func (k Key) MarshalText() ([]byte, error) { return []byte(k.path), nil }

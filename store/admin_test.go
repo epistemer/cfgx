@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/spf13/pflag"
 	bolt "go.etcd.io/bbolt"
@@ -68,8 +69,14 @@ func adminApp(dir string) *engine.App[adVals] {
 
 func adminStore(t *testing.T, env map[string]string) *Store {
 	t.Helper()
+	return adminStoreOf(t, env, 0, 1, 2, 3, 4, 5)
+}
+
+// adminStoreOf is the store of a command that loads only the app's keys idx.
+func adminStoreOf(t *testing.T, env map[string]string, idx ...int) *Store {
+	t.Helper()
 	a := adminApp(t.TempDir())
-	res, err := engine.Load(a, pflag.NewFlagSet("t", pflag.ContinueOnError), []int{0, 1, 2, 3, 4, 5},
+	res, err := engine.Load(a, pflag.NewFlagSet("t", pflag.ContinueOnError), idx,
 		engine.Options{Store: engine.StoreReadWrite,
 			LookupEnv: func(k string) (string, bool) { v, ok := env[k]; return v, ok },
 			Environ:   func() []string { return nil }})
@@ -294,5 +301,74 @@ func TestUpdateProblemErr(t *testing.T) {
 	}
 	if err := s.Update(context.Background(), typed(map[string]string{"wait": "2h"})); !errors.As(err, &errs) || len(errs) != 1 || errs[0].Err != nil {
 		t.Errorf("a constraint: %v, %+v", err, errs)
+	}
+}
+
+// Every method refuses a key that isn't the command's, and says which: the
+// zero Key, one the app doesn't have, and another command's.
+func TestKeysOfNoCommand(t *testing.T) {
+	s := adminStoreOf(t, nil, 0, 1, 4) // bolt, wait and port; not mode
+	ctx := context.Background()
+	for _, c := range []struct {
+		key  Key
+		want string
+	}{
+		{Key{}, "the zero Key isn't a key of this command"},
+		{NewKey(""), "the zero Key isn't a key of this command"},
+		{NewKey("nope"), "nope isn't a key of this command"},
+		{NewKey("mode"), "mode isn't a key of this command"},
+	} {
+		_, getErr := s.Get(c.key)
+		_, historyErr := s.History(c.key, 10)
+		for call, err := range map[string]error{
+			"Get": getErr, "History": historyErr,
+			"Update": s.Update(ctx, map[Key]string{NewKey("wait"): "1m", c.key: "serial"}),
+			"Reset":  s.Reset(ctx, []Key{NewKey("wait"), c.key}),
+		} {
+			if err == nil || err.Error() != c.want {
+				t.Errorf("%s(%+v): %v, want %q", call, c.key, err, c.want)
+			}
+		}
+		if k, ok := s.Lookup(c.key.Path()); ok || !k.IsZero() {
+			t.Errorf("Lookup(%q) = %v, %v", c.key.Path(), k, ok)
+		}
+	}
+	if st := get(t, s, "wait"); st.Source != "default" {
+		t.Errorf("a refused write changed wait: %+v", st)
+	}
+	// A static key of the command is read like any other.
+	if st := get(t, s, "port"); st.Value != "80" {
+		t.Errorf("port: %+v", st)
+	}
+}
+
+// Lookup gives the schema's own string, not the caller's, which can be a
+// slice of a whole request.
+func TestLookupKeepsNoneOfItsArgument(t *testing.T) {
+	s := adminStore(t, nil)
+	form := strings.Repeat("x", 1<<10) + "wait"
+	path := form[1<<10:]
+	k, ok := s.Lookup(path)
+	if !ok || unsafe.StringData(k.Path()) == unsafe.StringData(path) {
+		t.Errorf("Lookup(%q) = %v, %v, holding the argument's memory", path, k, ok)
+	}
+}
+
+// A KeyInfo and a Setting encode their key as its path, and neither decodes
+// from it: only Lookup makes text a Key.
+func TestKeyJSON(t *testing.T) {
+	s := adminStore(t, nil)
+	b, err := json.Marshal(get(t, s, "wait"))
+	if err != nil || !strings.Contains(string(b), `"Key":"wait"`) {
+		t.Errorf("Setting: %s, %v", b, err)
+	}
+	for _, v := range []any{new(Setting), new(KeyInfo), new(Key)} {
+		text := b
+		if _, ok := v.(*Key); ok {
+			text = []byte(`"wait"`)
+		}
+		if err := json.Unmarshal(text, v); err == nil {
+			t.Errorf("%T decoded from %s", v, text)
+		}
 	}
 }

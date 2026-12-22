@@ -145,10 +145,19 @@ func (s *Store) Get(key Key) (Setting, error) {
 func (s *Store) Lookup(path string) (Key, bool) {
 	for _, k := range s.a.AdminKeys() {
 		if k.Path == path {
-			return Key{path}, true
+			return Key{k.Path}, true
 		}
 	}
 	return Key{}, false
+}
+
+// named refuses the zero Key before the command's keys are searched by path,
+// where its empty path would make an error that names nothing.
+func (k Key) named() error {
+	if k.IsZero() {
+		return &unknownKey{}
+	}
+	return nil
 }
 
 type unknownKey struct{ key string }
@@ -168,6 +177,9 @@ func (s *Store) Update(ctx context.Context, values map[Key]string, opts ...cfgx.
 	}
 	text := make(map[string]string, len(values))
 	for k, v := range values {
+		if err := k.named(); err != nil {
+			return err
+		}
 		text[k.path] = v
 	}
 	return s.a.WriteText(ctx, text, nil, opts...)
@@ -181,6 +193,9 @@ func (s *Store) Reset(ctx context.Context, keys []Key, opts ...cfgx.WriteOption)
 	}
 	paths := make([]string, len(keys))
 	for i, k := range keys {
+		if err := k.named(); err != nil {
+			return err
+		}
 		paths[i] = k.path
 	}
 	return s.a.WriteText(ctx, nil, paths, opts...)
@@ -189,6 +204,9 @@ func (s *Store) Reset(ctx context.Context, keys []Key, opts ...cfgx.WriteOption)
 // History returns up to limit of a key's stored changes, newest first;
 // a limit of 0 or less means all that are kept (the last 1000).
 func (s *Store) History(key Key, limit int) ([]Record, error) {
+	if err := key.named(); err != nil {
+		return nil, err
+	}
 	h, err := s.a.History(key.path, limit)
 	if err != nil {
 		return nil, err

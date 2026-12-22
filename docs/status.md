@@ -4,6 +4,31 @@ Newest first. Every working session adds an entry: what landed, the decisions
 taken for you, what's next, and what's waiting on you. The terms are in
 [ownership.md](ownership.md).
 
+## 2026-12-22: the review of typed setting keys (A21)
+
+- **Reviewed** by Gemini Neon (High), the cross-model review A21 waited for.
+- **Fixed:** `History`, `Update` and `Reset` with the zero `Key` said
+  " isn't a key of this command", naming nothing; they now say what `Get`
+  says. `Lookup` returns the schema's own string, so a `Key` doesn't hold a
+  whole request in memory. The changelog said the JSON of a `KeyInfo` was
+  unchanged; it encodes the same and no longer decodes.
+- **Not a bug:** the review's first finding, that an app whose commands don't
+  use the store could generate code without `type Key`. The store's name is
+  set for every valid `App.Store`, whatever the commands use. Two schemas in
+  `TestGeneratedCodeCompiles` now hold that: a store no command uses, and one
+  with nothing mutable.
+- **Added** the other tests it listed: keys of no command in every method, the
+  names the generator claims, JSON both ways.
+- **Next:** a Gemini look at these fixes, which are Claude's, then `v0.6.0`.
+- **Waiting on you:** nothing.
+
+Postmortem, the zero key's message. *How it got in:* A21 gave the zero `Key`
+its message inside `Get`'s own error, while `History`, `Update` and `Reset` hand
+the path to the engine, which has a message of its own and no notion of a zero
+key. *Why nothing caught it:* only `Get` was tested with a zero `Key`, and the
+write was refused either way, so nothing failed. *What catches it now:*
+`TestKeysOfNoCommand` compares the whole message in all four methods.
+
 ## 2026-12-16: typed setting keys (A21, v0.6.0 in review)
 
 - **Asked by you:** neozp has no magic strings; a misspelling is caught when

@@ -16,7 +16,10 @@ may change the API; the changes will be listed here.
   Replace `Store().Get("rate.limit")` with
   `Store().Get(settings.KeyRateLimit)`, `map[string]string{...}` with
   `map[settings.Key]string{...}`, and a key's text with `KeyInfo.Key.Path()`.
-  Regenerate. JSON of a `KeyInfo` or `Setting` is unchanged.
+  Regenerate. A `KeyInfo` or `Setting` encodes to the same JSON as before,
+  but no longer decodes from it, since a `Key` has no `UnmarshalText`: a
+  client that reads the JSON back declares its own type, with the key as a
+  string.
 
 ### Added
 

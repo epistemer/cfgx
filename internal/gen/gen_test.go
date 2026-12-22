@@ -693,7 +693,18 @@ func TestGeneratedCodeCompiles(t *testing.T) {
 		"kinds":          func(a *ir.App) { *a = *allKinds() },
 		"mutable":        func(a *ir.App) { *a = *mutableKinds() },
 		"store commands": func(a *ir.App) { *a = *storeCommands() },
-		"no commands":    func(a *ir.App) { a.Commands = nil },
+		// The store's names don't depend on which commands use it: Change and
+		// Key are both generated when no command loads the mutable key, and Key
+		// when no key is mutable (A21).
+		"store no command uses": func(a *ir.App) {
+			*a = *storeCommands()
+			a.Commands = []ir.Command{{Name: "Plain", Uses: []string{"db"}}}
+		},
+		"store with nothing mutable": func(a *ir.App) {
+			*a = *storeCommands()
+			a.Groups[1].Keys[0].Mutable = false
+		},
+		"no commands": func(a *ir.App) { a.Commands = nil },
 		"no groups": func(a *ir.App) {
 			a.Groups = nil
 			a.Global = nil
@@ -727,6 +738,18 @@ func TestGeneratedCodeCompiles(t *testing.T) {
 			t.Cleanup(func() { os.RemoveAll(dir) })
 			if err := os.WriteFile(filepath.Join(dir, "zz_settings.go"), src, 0o644); err != nil {
 				t.Fatal(err)
+			}
+			if strings.HasPrefix(name, "store ") {
+				assert := `package settings
+
+import "github.com/epistemer/cfgx/store"
+
+// Every key of the groups has a Key, static ones included.
+var _ = []store.Key{KeySBolt, KeyRateLimit, KeyDBHost, Key{}}
+`
+				if err := os.WriteFile(filepath.Join(dir, "keys.go"), []byte(assert), 0o644); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if name == "store commands" {
 				// Run has the store and its methods; Plain has neither.
@@ -914,6 +937,30 @@ func TestMutableNamesClaimed(t *testing.T) {
 		if _, err := Build(a, "settings"); err == nil || !strings.Contains(err.Error(), "command type "+name+" collides") {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// So are the names of its keys, static ones included, and with nothing
+// mutable; arguments have none, so they claim none.
+func TestKeyNamesClaimed(t *testing.T) {
+	for name, want := range map[string]string{
+		"Key": "command type Key collides", "KeyDBHost": "command type KeyDBHost collides",
+		"KeySBolt": "command type KeySBolt collides", "KeyDryRun": "",
+	} {
+		a := storeCommands()
+		a.Groups[1].Keys[0].Mutable = false
+		a.Commands[0].Args = []ir.Key{{Name: "dry_run", Desc: "x", Kind: ir.KindBool}}
+		a.Commands = append(a.Commands, ir.Command{Name: name, Uses: []string{"db"}})
+		_, err := Build(a, "settings")
+		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: %v, want %q", name, err, want)
+		}
+	}
+	// Without a store there is no Key, so the name is free.
+	a := sample()
+	a.Commands = append(a.Commands, ir.Command{Name: "Key", Uses: []string{}})
+	if _, err := Build(a, "settings"); err != nil {
+		t.Errorf("Key in an app with no store: %v", err)
 	}
 }
 
