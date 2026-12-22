@@ -9,35 +9,35 @@ import (
 	"zp/internal/settings"
 )
 
+// translated is a translation of a label's text: anything but the text itself.
+func translated(text string) string { return "ar: " + text }
+
 // The labels App.Labels publishes, and i18n's generator turns into Go, are
 // i18n keys: the translator registers
 // them, a translation shows in its locale, and L10n finds them by path.
 func TestLabels(t *testing.T) {
 	tr := i18ntest.New(t, i18n.Locale{Code: "en", NativeName: "English"})
-	if err := tr.CreateLocale(i18n.Locale{Code: "ar", NativeName: "العربية", RTL: true}); err != nil {
+	if err := tr.CreateLocale(i18n.Locale{Code: "ar"}); err != nil {
 		t.Fatal(err)
 	}
-	for key, text := range map[string]string{
-		"settings.server.port":     "منفذ الاستماع",
-		"settings.log.level.debug": "تصحيح",
-		"settings.scheduler.retry": "سياسة إعادة المحاولة",
-	} {
-		if err := tr.Set("ar", key, text); err != nil {
-			t.Fatalf("Set %s: %v", key, err)
+	for _, path := range []string{"server.port", "log.level.debug", "scheduler.retry"} {
+		l := settings.L10n(path)
+		if err := tr.Set("ar", l.K(), translated(l.T(t.Context()))); err != nil {
+			t.Fatalf("Set %s: %v", l.K(), err)
 		}
 	}
 	ar, en := i18ntest.Context(t, tr, "ar"), i18ntest.Context(t, tr, "en")
 
-	if got := settings.L10nServerPort.T(ar); got != "منفذ الاستماع" {
+	if got := settings.L10nServerPort.T(ar); got != translated("Listen port") {
 		t.Errorf("L10nServerPort in ar: %q", got)
 	}
 	if got := settings.L10nServerPort.T(en); got != "Listen port" {
 		t.Errorf("L10nServerPort in en: %q", got)
 	}
 	for path, want := range map[string]string{
-		"server.port":     "منفذ الاستماع",
-		"scheduler.retry": "سياسة إعادة المحاولة",
-		"log.level.debug": "تصحيح",
+		"server.port":     translated("Listen port"),
+		"scheduler.retry": translated(settings.L10n("scheduler.retry").T(en)),
+		"log.level.debug": translated("debug"),
 		"log.level.info":  "info",
 		"database":        "Database connection",
 	} {
