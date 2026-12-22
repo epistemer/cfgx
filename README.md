@@ -177,7 +177,7 @@ var App = dsl.App("app", "My app", Rate, dsl.Group("storage", "Storage", bolt)).
 ```
 
 The generated code then has `RateLimit()`, `SetRateLimit` and
-`KeyRateLimit`:
+`KeyRateLimit`, a typed name for the setting:
 
 ```go
 s.OnChange(func(c settings.Change) {
@@ -195,7 +195,9 @@ Writes are validated against the whole configuration, stored with their
 history in one transaction, and survive restarts. A stored value wins over
 flags, env vars and the file, and `config explain` says who set it and
 when. `s.Store()` is an admin API over every setting, for a settings page
-or an HTTP endpoint: see
+or an HTTP endpoint. It names a setting by its generated variable, as in
+`s.Store().History(settings.KeyRateLimit, 20)`, so a misspelled one doesn't
+compile; text from a form becomes one through `Lookup`. See
 [package store](https://pkg.go.dev/github.com/epistemer/cfgx/store).
 
 For a dashboard in more than one language, add `.Labels()` to the App.

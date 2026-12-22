@@ -44,13 +44,14 @@ const (
 
 // KeyInfo describes a key.
 type KeyInfo struct {
-	Key, Description string
-	Type             string // the key's kind: int, duration, enum, strings, ...
-	Mutable          bool
-	Default          string          // canonical text; a secret's is masked
-	Enum             []string        // allowed values, if any
-	Schema           json.RawMessage // JSON Schema of the value, for rendering forms
-	Tags             []string
+	Key         Key // a generated Key<Name>, or the result of Lookup
+	Description string
+	Type        string // the key's kind: int, duration, enum, strings, ...
+	Mutable     bool
+	Default     string          // canonical text; a secret's is masked
+	Enum        []string        // allowed values, if any
+	Schema      json.RawMessage // JSON Schema of the value, for rendering forms
+	Tags        []string
 	// Format says what a Text key's text holds, so a page can offer the right
 	// input: FormatDateTime (RFC 3339, the format of a time.Time key),
 	// FormatDate, or "" (A19).
@@ -91,7 +92,7 @@ func (s *Store) DB() *bolt.DB { return s.db }
 func (s *Store) Bucket() []byte { return slices.Clone(rootBucket) }
 
 func keyInfo(k storage.KeyInfo) KeyInfo {
-	ki := KeyInfo{Key: k.Path, Description: k.Desc, Type: k.Kind, Mutable: k.Mutable, Default: k.Default, Enum: k.Enum, Tags: k.Tags, Format: k.Format}
+	ki := KeyInfo{Key: Key{k.Path}, Description: k.Desc, Type: k.Kind, Mutable: k.Mutable, Default: k.Default, Enum: k.Enum, Tags: k.Tags, Format: k.Format}
 	if k.Schema != "" {
 		ki.Schema = json.RawMessage(k.Schema)
 	}
@@ -127,42 +128,86 @@ func (s *Store) List() []Setting {
 	return out
 }
 
-// Get is one key with its current value.
-func (s *Store) Get(key string) (Setting, error) {
+// Get is one key with its current value. A key of the app that isn't one of
+// this command's is an error.
+func (s *Store) Get(key Key) (Setting, error) {
 	for _, st := range s.List() {
 		if st.Key == key {
 			return st, nil
 		}
 	}
-	return Setting{}, &unknownKey{key}
+	return Setting{}, &unknownKey{key.path}
+}
+
+// Lookup returns the key of this command with that path, for generic code
+// that has the path as text (a settings page's form, say). It reports false
+// for a path that isn't one of the command's keys.
+func (s *Store) Lookup(path string) (Key, bool) {
+	for _, k := range s.a.AdminKeys() {
+		if k.Path == path {
+			return Key{k.Path}, true
+		}
+	}
+	return Key{}, false
+}
+
+// named refuses the zero Key before the command's keys are searched by path,
+// where its empty path would make an error that names nothing.
+func (k Key) named() error {
+	if k.IsZero() {
+		return &unknownKey{}
+	}
+	return nil
 }
 
 type unknownKey struct{ key string }
 
-func (e *unknownKey) Error() string { return e.key + " isn't a key of this command" }
+func (e *unknownKey) Error() string {
+	if e.key == "" {
+		return "the zero Key isn't a key of this command"
+	}
+	return e.key + " isn't a key of this command"
+}
 
 // Update sets mutable keys to values given as canonical text ("5m",
 // "parallel"), parsed like any other source, all together or not at all.
-func (s *Store) Update(ctx context.Context, values map[string]string, opts ...cfgx.WriteOption) error {
+func (s *Store) Update(ctx context.Context, values map[Key]string, opts ...cfgx.WriteOption) error {
 	if len(values) == 0 {
 		return nil
 	}
-	return s.a.WriteText(ctx, values, nil, opts...)
+	text := make(map[string]string, len(values))
+	for k, v := range values {
+		if err := k.named(); err != nil {
+			return err
+		}
+		text[k.path] = v
+	}
+	return s.a.WriteText(ctx, text, nil, opts...)
 }
 
 // Reset removes the stored values of keys, so their flag, env var, config
 // file or default values apply again, all together or not at all.
-func (s *Store) Reset(ctx context.Context, keys []string, opts ...cfgx.WriteOption) error {
+func (s *Store) Reset(ctx context.Context, keys []Key, opts ...cfgx.WriteOption) error {
 	if len(keys) == 0 {
 		return nil
 	}
-	return s.a.WriteText(ctx, nil, keys, opts...)
+	paths := make([]string, len(keys))
+	for i, k := range keys {
+		if err := k.named(); err != nil {
+			return err
+		}
+		paths[i] = k.path
+	}
+	return s.a.WriteText(ctx, nil, paths, opts...)
 }
 
 // History returns up to limit of a key's stored changes, newest first;
 // a limit of 0 or less means all that are kept (the last 1000).
-func (s *Store) History(key string, limit int) ([]Record, error) {
-	h, err := s.a.History(key, limit)
+func (s *Store) History(key Key, limit int) ([]Record, error) {
+	if err := key.named(); err != nil {
+		return nil, err
+	}
+	h, err := s.a.History(key.path, limit)
 	if err != nil {
 		return nil, err
 	}

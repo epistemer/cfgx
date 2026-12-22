@@ -456,6 +456,11 @@ func (s *Serve) Args() []string
 // Programmatic and test loading (no cobra):
 func LoadServe(ctx context.Context, opts ...cfgx.Option) (*Serve, error)
 
+// In an app with a store, every key of the groups has a variable that names
+// it for the Store and for Change.Has (A21); a misspelled one doesn't compile:
+type Key = store.Key
+var KeyServerRateLimit = store.NewKey("server.rate_limit") // ... one per key
+
 // Only on commands that have the store (§7.3):
 func (s *Serve) Store() *store.Store
 func (s *Serve) Update(ctx context.Context, fn func(u *Update) error, opts ...cfgx.WriteOption) error
@@ -550,9 +555,9 @@ var (
 func L10n(path string) i18n.TKer
 
 // in a dashboard template, for every k in s.Store().Keys():
-{ settings.L10n(k.Key).T(ctx) }
+{ settings.L10n(k.Key.Path()).T(ctx) }
 // each enum value v in k.Enum; nil when the value's type labels it (A16)
-if l := settings.L10n(k.Key + "." + v); l != nil { { l.T(ctx) } } else { { v } }
+if l := settings.L10n(k.Key.Path() + "." + v); l != nil { { l.T(ctx) } } else { { v } }
 ```
 
 - A group's or key's label is `settings.<path>`, and its source text is the
@@ -764,14 +769,25 @@ package store // github.com/epistemer/cfgx/store
 func (s *Store) DB() *bbolt.DB    // shared handle; never close it
 func (s *Store) Bucket() []byte   // name of cfgx's reserved top-level bucket
 func (s *Store) Keys() []KeyInfo  // every key of the command
-func (s *Store) Get(key string) (Setting, error)
+func (s *Store) Get(key Key) (Setting, error)
 func (s *Store) List() []Setting
-func (s *Store) Update(ctx context.Context, values map[string]string, opts ...cfgx.WriteOption) error
-func (s *Store) Reset(ctx context.Context, keys []string, opts ...cfgx.WriteOption) error
-func (s *Store) History(key string, limit int) ([]Record, error)
+func (s *Store) Update(ctx context.Context, values map[Key]string, opts ...cfgx.WriteOption) error
+func (s *Store) Reset(ctx context.Context, keys []Key, opts ...cfgx.WriteOption) error
+func (s *Store) History(key Key, limit int) ([]Record, error)
+func (s *Store) Lookup(path string) (Key, bool) // a path from a form or URL, if it is one of the command's keys (A21)
+
+// Key names a setting (A21). The generated package declares one per key,
+// settings.Key<Getter>; generic code gets one from KeyInfo.Key or Lookup.
+type Key struct{ /* unexported path */ }
+func NewKey(path string) Key // for generated code
+func (k Key) Path() string
+func (k Key) String() string
+func (k Key) IsZero() bool
+func (k Key) MarshalText() ([]byte, error) // the path; there is no UnmarshalText
 
 type KeyInfo struct {
-	Key, Description, Type string
+	Key                    Key
+	Description, Type      string
 	Mutable                bool
 	Default                string          // canonical text
 	Enum                   []string        // allowed values, if any
@@ -799,6 +815,10 @@ type Record struct {
 ```
 
 Rules:
+- **Keys are named in Go.** Code that reads or writes one setting through the
+  Store names it with its generated variable, `settings.KeyServerRateLimit`;
+  a misspelled one doesn't compile. Generic code works from `KeyInfo.Key`, and
+  text from a form or a URL becomes a `Key` only through `Lookup` (A21).
 - **Writes are text.** `Store.Update` takes each value in its canonical text form
   (`"5m"`, `"parallel"`) and parses it with the same generated code as every
   other source. Typed and dynamic writes share one pipeline: validate the whole
@@ -961,3 +981,4 @@ warning: database.ssl_mode is deprecated, use database.sslmode (config.yaml:9:3)
 | 2026-12-01 | **A18.** The store's records are protobuf, not JSON (`meta/format` 2; a read-write `Open` upgrades a format 1 file in place, whole or not at all; a read-only one reads format 1 as it is), and `google.golang.org/protobuf` joins bbolt as a dependency of `cfgx/store` only (§2, §7.3; [ADR 0010](adr/0010-protobuf-records.md)). No exported name or signature changes. Applies epistemer's rule for binary serialization, found missing by the progress report of 2026-11-29 (§5.4); decided by Claude under ownership.md. | Clarification, no interface change |
 | 2026-12-05 | **A19.** A Text key can say what its text holds: `TextKey.Format(dsl.FormatDateTime \| dsl.FormatDate)`, with `FormatDateTime` inferred for a `time.Time` key. The generated JSON Schema gives the value that `format`, `store.KeyInfo` gains a `Format` string, the generated `engine.Key` carries it, and `docs/CONFIG.md` shows it beside the type ([ADR 0011](adr/0011-key-format-hint.md)). Additive: no existing exported name or signature changes; the IR version is 21, so a schema built against an older cfgx fails with the version message. From Confab's findings F83 (the settings pages could not tell a time key from text). Decided by epistemer on 2026-12-05 (neozp D16). | Amendment |
 | 2026-12-11 | **A20.** A nested module `github.com/epistemer/cfgx/seal` seals a database field under a configured key: AES-256-GCM bound to the field's name and the row, a key id in each value for rotation, keyed hashes for lookups, the keyring in one `Secret` (§7.1.1, [ADR 0012](adr/0012-sealed-fields.md)). Additive: the root module is unchanged. Asked for in neozp#31 (ZaynPay's FN-25); its shape decided by Claude under neozp D19, overturnable. | Amendment |
+| 2026-12-16 | **A21.** Settings are named by a typed key in Go, not a string. `cfgx/store` gains `Key` (a struct, so an untyped string constant can't stand in), `NewKey` for generated code and `(*Store).Lookup(path)` for text from a form; `Get`, `History`, `Update` and `Reset` take `Key`, and `KeyInfo.Key` is a `Key`. In an app with a store the generated `Key` becomes `type Key = store.Key`, and every key of the groups gets a `Key<Getter>` variable, static ones included, in place of the constants for mutable keys. Breaking (v0.6.0): `Store().Get("brand.contact")` becomes `Store().Get(settings.KeyBrandContact)`, and `KeyInfo.Key` as text is `KeyInfo.Key.Path()`. A `KeyInfo` encodes to the same JSON as before and no longer decodes from it. Every method of `Store` refuses the zero `Key` (2026-12-22). Defaults taken under epistemer's rule that neozp has no magic strings (2026-12-16): all keys get a variable, not only the mutable ones; arguments don't (they are per run); `Lookup` is the only way from text to a `Key` besides `NewKey`; no `UnmarshalText`. | Amendment |

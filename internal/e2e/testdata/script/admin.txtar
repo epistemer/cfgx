@@ -142,7 +142,7 @@ func main() {
 		if !history {
 			return nil
 		}
-		h, err := s.Store().History("rate.limit", 2)
+		h, err := s.Store().History(settings.KeyRateLimit, 2)
 		if err != nil {
 			return err
 		}
@@ -192,7 +192,12 @@ func serve(ctx context.Context, s *settings.Serve) error {
 	quit := make(chan struct{})
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /settings/{key}", func(w http.ResponseWriter, r *http.Request) {
-		st, err := s.Store().Get(r.PathValue("key"))
+		key, ok := s.Store().Lookup(r.PathValue("key"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		st, err := s.Store().Get(key)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
@@ -200,8 +205,13 @@ func serve(ctx context.Context, s *settings.Serve) error {
 		fmt.Fprintln(w, st.Value, st.Source)
 	})
 	mux.HandleFunc("PUT /settings/{key}", func(w http.ResponseWriter, r *http.Request) {
+		key, ok := s.Store().Lookup(r.PathValue("key"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
 		body, _ := io.ReadAll(r.Body)
-		err := s.Store().Update(r.Context(), map[string]string{r.PathValue("key"): string(body)}, cfgx.By("admin"))
+		err := s.Store().Update(r.Context(), map[settings.Key]string{key: string(body)}, cfgx.By("admin"))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return

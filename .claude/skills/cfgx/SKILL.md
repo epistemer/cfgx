@@ -1,15 +1,17 @@
 ---
 name: cfgx
-description: How to use cfgx (github.com/epistemer/cfgx), neozp's schema-first config generator for cobra apps, and its nested module cfgx/seal. Use it when writing or changing a cfgx schema (cfgx/dsl: App, Group, Command, Tag, key constructors such as Int, Duration, Enum, Text with Format, Secret, rules, Computed, Labels, Store), code that reads a generated settings package (getters, XCommand, LoadX, BindRoot, ConfigCommand, Test), mutable settings and the store (Update, OnChange, settings.Key constants, Change, Snapshot, store.Store's Keys, Get, Update, Reset, History, KeyInfo.Format), configuration errors (cfgx.Errors, Problem.Err), secrets (cfgx.Secret), sealing a database field under a configured key (seal.Parse, Keyring.Field, Seal, Open, OpenSecret, Hash, Hashes, Reseal), or a library that takes its configuration through getter interfaces, such as the packages of the neozp framework.
+description: How to use cfgx (github.com/epistemer/cfgx), neozp's schema-first config generator for cobra apps, and its nested module cfgx/seal. Use it when writing or changing a cfgx schema (cfgx/dsl: App, Group, Command, Tag, key constructors such as Int, Duration, Enum, Text with Format, Secret, rules, Computed, Labels, Store), code that reads a generated settings package (getters, XCommand, LoadX, BindRoot, ConfigCommand, Test), mutable settings and the store (Update, OnChange, settings.Key variables, store.Key, Change, Snapshot, store.Store's Keys, Lookup, Get, Update, Reset, History, KeyInfo.Format), configuration errors (cfgx.Errors, Problem.Err), secrets (cfgx.Secret), sealing a database field under a configured key (seal.Parse, Keyring.Field, Seal, Open, OpenSecret, Hash, Hashes, Reseal), or a library that takes its configuration through getter interfaces, such as the packages of the neozp framework.
 ---
 
 # Using cfgx
 
-Written for **cfgx v0.5.0** (2026-12-05) and **seal v0.1.1** (2026-12-14),
+Written for **cfgx v0.6.0** and **seal v0.1.1** (2026-12-14),
 the nested module `github.com/epistemer/cfgx/seal`. Since v0.3.1: the
 store keeps its records as protobuf (v0.4.0, no downgrade), the locked-store
 error names both ways out (v0.4.1), a Text key carries a `Format` hint
-(v0.5.0), and `seal` seals database fields (seal v0.1.0). Look at the
+(v0.5.0), `seal` seals database fields (seal v0.1.0), and the store names a
+setting by a typed `Key`, not a string (v0.6.0, breaking: the store examples
+here don't compile on v0.5.0). Look at the
 version in the app's go.mod; if it's newer, read cfgx's CHANGELOG.md for
 changes since then. The source is https://github.com/epistemer/cfgx; its
 docs/interface.md is the locked contract, and
@@ -17,7 +19,7 @@ docs/interface.md is the locked contract, and
 no other neozp package; for `App.Labels`, the genx and i18n skills cover
 the other half.
 
-Release tags this skill is written for: `v0.5.0`, `seal/v0.1.1`.
+Release tags this skill is written for: `v0.5.0`, `v0.6.0`, `seal/v0.1.1`.
 
 This file covers the workflow, the naming rules and the gotchas.
 [reference.md](reference.md) lists every key type, modifier, rule and
@@ -81,7 +83,7 @@ For key `max_body` in group `server` of app `zp` (env prefix `ZP`):
 | Flag | `--server-max-body` | `.Flag("name")`, `Group.FlagPrefix("")` gives `--max-body` |
 | Getter | `ServerMaxBody()` | `.GoName("Seg")` on the key or group |
 | Group interface | `settings.Server` | `Group.GoName("DB")` gives `settings.DB`, `DBHost()` |
-| Key constant (Mutable keys only) | `settings.KeyServerMaxBody` | follows the getter |
+| Key variable (apps with a store) | `settings.KeyServerMaxBody` | follows the getter |
 
 - Dotted key names nest: `dsl.Duration("otp.ttl", ...)` in `auth` gives
   `auth.otp.ttl`, `ZP_AUTH_OTP_TTL`, `--auth-otp-ttl` and `AuthOTPTTL()`.
@@ -122,15 +124,18 @@ fails the build, not a code review. In cfgx:
   // app: s.LogFormat() is a logfmt.Format; compare with logfmt.JSON
   ```
 
-- **Mutable keys have typed constants**: `settings.KeyRateLimit` is a
-  `settings.Key` whose value is the key's path, and `Change.Has` takes
-  them. The dynamic APIs still take plain strings (`store.Store`'s `Get`,
-  `Update`, `Reset` and `History`, `cfgx.Problem.Key`, `settings.L10n`):
-  pass `string(settings.KeyRateLimit)`, or a path read from
-  `Store().Keys()`, never a typed-out `"rate.limit"`. A static key has no
-  generated constant; if code must name one, declare it once as a
-  package-level const next to that code (`const keyServerPort =
-  "server.port"`) and use the identifier.
+- **Every key of a group in an app with a store has a typed name**, static
+  keys included (a command's `Args` have none): `settings.KeyRateLimit` is a `settings.Key` (`store.Key`), and
+  `store.Store`'s `Get`, `Update`, `Reset` and `History` and `Change.Has`
+  take nothing else. It's a variable of a struct type, so a literal doesn't
+  compile, and neither does a string `const` or `string(settings.KeyRateLimit)`.
+- **Text from a form or a URL becomes a `Key` only through
+  `k, ok := s.Store().Lookup(text)`**; answer 404 when `ok` is false. Don't
+  call `store.NewKey`: it's for generated code and checks nothing.
+- `cfgx.Problem.Key` and `settings.L10n` still take or give the path as
+  text: use `settings.KeyRateLimit.Path()`, never a typed-out
+  `"rate.limit"`. An app without a store has no generated keys; if its code
+  must name one there, declare the path once as a package-level const.
 - **Labels:** use the generated `settings.L10nServerPort` variables;
   `L10n(path)` is for generic code that walks `Store().Keys()`.
 - `seal`'s field names are plain strings too; see Sealed fields.
@@ -234,8 +239,12 @@ dsl.Secret("seal_keys", "Keys that seal stored codes").Required()
 const fieldStockCode = "stock_codes.secret"
 
 keys, err := seal.Parse(s.SecretsSealKeys()) // at start-up
-codes := keys.Field(fieldStockCode)          // once per field; keep the Field
+if err != nil {
+	return err
+}
+codes := keys.Field(fieldStockCode) // once per field; keep the Field
 
+// check err after each of these
 sealed, err := codes.Seal(rowID, []byte(plain)) // store in a bytea column
 secret, err := codes.OpenSecret(rowID, sealed)  // a cfgx.Secret; Open gives []byte
 hash, err := codes.Hash([]byte(plain))          // "id:hex", for a unique index
@@ -287,8 +296,8 @@ hash, err := codes.Hash([]byte(plain))          // "id:hex", for a unique index
   own problems: parsing, constraints, required, rules). A settings page
   maps `Key` (`cfp.max_talks`) to its form field and shows `Err` there, so
   a validator returning an `errors.Key` error shows translated; it needn't
-  repeat the validator as a form rule. `Message` is for logs. For a
-  mutable key, match `p.Key == string(settings.KeyCfpMaxTalks)`, not a
+  repeat the validator as a form rule. `Message` is for logs. In an
+  app with a store, match `p.Key == settings.KeyCfpMaxTalks.Path()`, not a
   literal.
 
 ## Mutable settings and the store
@@ -309,14 +318,17 @@ var App = dsl.App("app", "...", Rate, dsl.Group("storage", "Storage", bolt)).Sto
     changes. The whole configuration is validated, and the changes are
     stored with history in one transaction: all or nothing.
   - `OnChange(func(c settings.Change))`, with `c.Has(settings.KeyRateLimit)`
-    and `c.Keys()`. Key constants are `Key` plus the getter's name, of
+    and `c.Keys()`. Key variables are `Key` plus the getter's name, of
     type `settings.Key`: `rate_limit.rps`, pinned as above, gives
     `KeyRateLimitRPS`. Callbacks run in commit order, after the getters
     change, and may call Update.
-  - `Store()`, the admin API: `Keys`, `List`, `Get`, `Update`, `Reset`,
-    `History`, and `DB()` for the app's own bbolt buckets in the same
-    file. Never close the DB, and never write in `Bucket()`. Its key
-    arguments are strings: `st.Get(string(settings.KeyRateLimit))`.
+  - `Store()`, the admin API: `Keys`, `List`, `Lookup`, `Get`, `Update`,
+    `Reset`, `History`, and `DB()` for the app's own bbolt buckets in the same
+    file. Never close the DB, and never write in `Bucket()`. It names
+    a setting by its `Key`: `st.Get(settings.KeyRateLimit)`,
+    `st.Update(ctx, map[settings.Key]string{settings.KeyRateLimit: "250"})`.
+    A key of the app that this command doesn't load is an error, and so is
+    the zero `Key`.
   - `Snapshot()`, a consistent read of several keys.
   - `Close()`.
 - The store's path key can be in any group, though a `storage` group is
@@ -371,8 +383,9 @@ use:
   English is the value, **unless the enum's Go type has a value-receiver
   `Label()` with no parameters and one result** (models' enums do): then
   the type's labels are the only ones, and cfgx writes none for the values.
-- `settings.L10n(path)` finds any of them by the path `Store().Keys()` gives
-  (`k.Key`, or `k.Key + "." + v` for each enum value `v` in `k.Enum`). It
+- `settings.L10n(path)` finds any of them by its path: `k.Key.Path()` for
+  a `k` of `Store().Keys()`, or `k.Key.Path() + "." + v` for each enum value
+  `v` in `k.Enum`. It
   returns nil for a value whose type labels itself: fall back to the text,
   or label it through the type (`models.AllTalkLevelValues()`).
 - `k.Format` is `store.FormatDateTime`, `store.FormatDate` or `""`: offer a
@@ -425,10 +438,12 @@ use:
   takes `k=v,k2=v2`.
 - Paths in the config file are relative to the file; paths in defaults,
   env vars and flags are relative to the working directory.
-- `store.Get` on an unknown key returns a plain error ("<key> isn't a key
-  of this command"); there's no sentinel yet (proposal P6 in cfgx's
-  docs/api-review.md). To tell a 404 from a 500, look the key up in
-  `Keys()` first.
+- `Store().Get` on a key of another command returns a plain error ("<key>
+  isn't a key of this command"); there's no sentinel yet (proposal P6 in
+  cfgx's docs/api-review.md). To tell a 404 from a 500, use `Lookup` first.
+- A `store.KeyInfo` or `Setting` encodes to JSON with its key's path but
+  doesn't decode back, since a `Key` has no `UnmarshalText`: a client
+  declares its own type, with the key as a string.
 - A Secret in an unexported field of a printed struct shows as an address,
   not the mask; the value still isn't printed.
 

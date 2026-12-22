@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/spf13/pflag"
 	bolt "go.etcd.io/bbolt"
@@ -68,8 +69,14 @@ func adminApp(dir string) *engine.App[adVals] {
 
 func adminStore(t *testing.T, env map[string]string) *Store {
 	t.Helper()
+	return adminStoreOf(t, env, 0, 1, 2, 3, 4, 5)
+}
+
+// adminStoreOf is the store of a command that loads only the app's keys idx.
+func adminStoreOf(t *testing.T, env map[string]string, idx ...int) *Store {
+	t.Helper()
 	a := adminApp(t.TempDir())
-	res, err := engine.Load(a, pflag.NewFlagSet("t", pflag.ContinueOnError), []int{0, 1, 2, 3, 4, 5},
+	res, err := engine.Load(a, pflag.NewFlagSet("t", pflag.ContinueOnError), idx,
 		engine.Options{Store: engine.StoreReadWrite,
 			LookupEnv: func(k string) (string, bool) { v, ok := env[k]; return v, ok },
 			Environ:   func() []string { return nil }})
@@ -80,9 +87,29 @@ func adminStore(t *testing.T, env map[string]string) *Store {
 	return New(res.Writer)
 }
 
+// typed and typedKeys stand in for an app's generated Key variables.
+func typed(m map[string]string) map[Key]string {
+	if m == nil {
+		return nil
+	}
+	out := make(map[Key]string, len(m))
+	for k, v := range m {
+		out[NewKey(k)] = v
+	}
+	return out
+}
+
+func typedKeys(paths []string) []Key {
+	out := make([]Key, len(paths))
+	for i, p := range paths {
+		out[i] = NewKey(p)
+	}
+	return out
+}
+
 func get(t *testing.T, s *Store, key string) Setting {
 	t.Helper()
-	st, err := s.Get(key)
+	st, err := s.Get(NewKey(key))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +125,7 @@ func TestKeysAndList(t *testing.T) {
 		t.Fatalf("%d keys", len(ks))
 	}
 	w := ks[1]
-	if w.Key != "wait" || w.Type != "duration" || !w.Mutable || w.Default != "5s" || w.Description != "Wait" ||
+	if w.Key.Path() != "wait" || w.Type != "duration" || !w.Mutable || w.Default != "5s" || w.Description != "Wait" ||
 		!slices.Equal(w.Tags, []string{"ops"}) || !json.Valid(w.Schema) || w.Format != "time" {
 		t.Errorf("wait: %+v", w)
 	}
@@ -121,8 +148,23 @@ func TestKeysAndList(t *testing.T) {
 	if st := get(t, s, "mode"); st.Value != "" || st.Source != "unset" {
 		t.Errorf("mode: %+v", st)
 	}
-	if _, err := s.Get("nope"); err == nil || err.Error() != "nope isn't a key of this command" {
+	if _, err := s.Get(NewKey("nope")); err == nil || err.Error() != "nope isn't a key of this command" {
 		t.Errorf("unknown key: %v", err)
+	}
+	if _, err := s.Get(Key{}); err == nil || err.Error() != "the zero Key isn't a key of this command" {
+		t.Errorf("zero key: %v", err)
+	}
+	// Lookup turns a path from a form into a Key, and only a key of the
+	// command's.
+	if k, ok := s.Lookup("wait"); !ok || k != NewKey("wait") || k.Path() != "wait" || k.String() != "wait" {
+		t.Errorf("Lookup(wait) = %v, %v", k, ok)
+	}
+	if k, ok := s.Lookup("nope"); ok || !k.IsZero() {
+		t.Errorf("Lookup(nope) = %v, %v", k, ok)
+	}
+	// A KeyInfo encodes its key as the path, as before.
+	if b, err := json.Marshal(ks[1]); err != nil || !strings.Contains(string(b), `"Key":"wait"`) {
+		t.Errorf("JSON %s, %v", b, err)
 	}
 }
 
@@ -136,14 +178,14 @@ func TestUpdateRoundTrips(t *testing.T) {
 		"tags": {`a, "b,c", " d"`, `a,"b,c"," d"`},
 		"mode": {" parallel ", "parallel"},
 	} {
-		if err := s.Update(ctx, map[string]string{key: c.in}); err != nil {
+		if err := s.Update(ctx, typed(map[string]string{key: c.in})); err != nil {
 			t.Fatalf("%s: %v", key, err)
 		}
 		st := get(t, s, key)
 		if st.Value != c.canon || st.Source != "store" || st.Change == nil || st.Change.Value != c.in {
 			t.Errorf("%s: %+v, change %+v", key, st, st.Change)
 		}
-		if err := s.Update(ctx, map[string]string{key: st.Value}); err != nil {
+		if err := s.Update(ctx, typed(map[string]string{key: st.Value})); err != nil {
 			t.Fatalf("%s: writing its value back: %v", key, err)
 		}
 		if again := get(t, s, key); again.Value != c.canon {
@@ -157,30 +199,30 @@ func TestUpdateRoundTrips(t *testing.T) {
 func TestUpdateResetHistory(t *testing.T) {
 	s := adminStore(t, map[string]string{"AD_WAIT": "10s"})
 	ctx := context.Background()
-	if err := s.Update(ctx, map[string]string{"wait": "1m", "mode": "serial"}, cfgx.By("admin"), cfgx.Reason("slow")); err != nil {
+	if err := s.Update(ctx, typed(map[string]string{"wait": "1m", "mode": "serial"}), cfgx.By("admin"), cfgx.Reason("slow")); err != nil {
 		t.Fatal(err)
 	}
 	st := get(t, s, "wait")
 	if st.Value != "1m0s" || !slices.Equal(st.Shadowed, []string{"env AD_WAIT"}) || st.Change.UpdatedBy != "admin" || st.Change.Reason != "slow" {
 		t.Errorf("wait: %+v, change %+v", st, st.Change)
 	}
-	if err := s.Reset(ctx, []string{"wait"}, cfgx.By("ops")); err != nil {
+	if err := s.Reset(ctx, typedKeys([]string{"wait"}), cfgx.By("ops")); err != nil {
 		t.Fatal(err)
 	}
 	if st := get(t, s, "wait"); st.Value != "10s" || st.Source != "env AD_WAIT" || st.Change != nil || st.Shadowed != nil {
 		t.Errorf("after reset: %+v", st)
 	}
-	h, err := s.History("wait", 0)
+	h, err := s.History(NewKey("wait"), 0)
 	if err != nil || len(h) != 2 || !h[0].Reset || h[0].UpdatedBy != "ops" || h[1].Value != "1m" || h[1].Reset {
 		t.Errorf("history %+v, %v", h, err)
 	}
-	if h, _ := s.History("wait", 1); len(h) != 1 {
+	if h, _ := s.History(NewKey("wait"), 1); len(h) != 1 {
 		t.Errorf("limit 1: %d entries", len(h))
 	}
-	if h, err := s.History("port", 0); err != nil || len(h) != 0 {
+	if h, err := s.History(NewKey("port"), 0); err != nil || len(h) != 0 {
 		t.Errorf("static key's history: %v, %v", h, err)
 	}
-	if _, err := s.History("nope", 0); err == nil {
+	if _, err := s.History(NewKey("nope"), 0); err == nil {
 		t.Error("history of an unknown key")
 	}
 }
@@ -202,9 +244,9 @@ func TestUpdateRejects(t *testing.T) {
 	} {
 		var err error
 		if c.values != nil {
-			err = s.Update(ctx, c.values)
+			err = s.Update(ctx, typed(c.values))
 		} else {
-			err = s.Reset(ctx, c.reset)
+			err = s.Reset(ctx, typedKeys(c.reset))
 		}
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%v %v: %v, want %q", c.values, c.reset, err, c.want)
@@ -236,7 +278,7 @@ func TestDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Update(context.Background(), map[string]string{"wait": "1s"}); err != nil {
+	if err := s.Update(context.Background(), typed(map[string]string{"wait": "1s"})); err != nil {
 		t.Fatal(err)
 	}
 	s.DB().View(func(tx *bolt.Tx) error {
@@ -252,12 +294,81 @@ var errUnlucky = errors.New("13s is unlucky")
 // Store.Update keeps a Validate function's error as Problem.Err (A15).
 func TestUpdateProblemErr(t *testing.T) {
 	s := adminStore(t, nil)
-	err := s.Update(context.Background(), map[string]string{"wait": "13s"})
+	err := s.Update(context.Background(), typed(map[string]string{"wait": "13s"}))
 	var errs cfgx.Errors
 	if !errors.As(err, &errs) || len(errs) != 1 || errs[0].Err != errUnlucky || errs[0].Key != "wait" || errs[0].Source != "store" {
 		t.Fatalf("%v (%+v); want Err errUnlucky on wait", err, errs)
 	}
-	if err := s.Update(context.Background(), map[string]string{"wait": "2h"}); !errors.As(err, &errs) || len(errs) != 1 || errs[0].Err != nil {
+	if err := s.Update(context.Background(), typed(map[string]string{"wait": "2h"})); !errors.As(err, &errs) || len(errs) != 1 || errs[0].Err != nil {
 		t.Errorf("a constraint: %v, %+v", err, errs)
+	}
+}
+
+// Every method refuses a key that isn't the command's, and says which: the
+// zero Key, one the app doesn't have, and another command's.
+func TestKeysOfNoCommand(t *testing.T) {
+	s := adminStoreOf(t, nil, 0, 1, 4) // bolt, wait and port; not mode
+	ctx := context.Background()
+	for _, c := range []struct {
+		key  Key
+		want string
+	}{
+		{Key{}, "the zero Key isn't a key of this command"},
+		{NewKey(""), "the zero Key isn't a key of this command"},
+		{NewKey("nope"), "nope isn't a key of this command"},
+		{NewKey("mode"), "mode isn't a key of this command"},
+	} {
+		_, getErr := s.Get(c.key)
+		_, historyErr := s.History(c.key, 10)
+		for call, err := range map[string]error{
+			"Get": getErr, "History": historyErr,
+			"Update": s.Update(ctx, map[Key]string{NewKey("wait"): "1m", c.key: "serial"}),
+			"Reset":  s.Reset(ctx, []Key{NewKey("wait"), c.key}),
+		} {
+			if err == nil || err.Error() != c.want {
+				t.Errorf("%s(%+v): %v, want %q", call, c.key, err, c.want)
+			}
+		}
+		if k, ok := s.Lookup(c.key.Path()); ok || !k.IsZero() {
+			t.Errorf("Lookup(%q) = %v, %v", c.key.Path(), k, ok)
+		}
+	}
+	if st := get(t, s, "wait"); st.Source != "default" {
+		t.Errorf("a refused write changed wait: %+v", st)
+	}
+	// A static key of the command is read like any other.
+	if st := get(t, s, "port"); st.Value != "80" {
+		t.Errorf("port: %+v", st)
+	}
+}
+
+// Lookup gives the schema's own string, not the caller's, which can be a
+// slice of a whole request.
+func TestLookupKeepsNoneOfItsArgument(t *testing.T) {
+	s := adminStore(t, nil)
+	form := strings.Repeat("x", 1<<10) + "wait"
+	path := form[1<<10:]
+	k, ok := s.Lookup(path)
+	if !ok || unsafe.StringData(k.Path()) == unsafe.StringData(path) {
+		t.Errorf("Lookup(%q) = %v, %v, holding the argument's memory", path, k, ok)
+	}
+}
+
+// A KeyInfo and a Setting encode their key as its path, and neither decodes
+// from it: only Lookup makes text a Key.
+func TestKeyJSON(t *testing.T) {
+	s := adminStore(t, nil)
+	b, err := json.Marshal(get(t, s, "wait"))
+	if err != nil || !strings.Contains(string(b), `"Key":"wait"`) {
+		t.Errorf("Setting: %s, %v", b, err)
+	}
+	for _, v := range []any{new(Setting), new(KeyInfo), new(Key)} {
+		text := b
+		if _, ok := v.(*Key); ok {
+			text = []byte(`"wait"`)
+		}
+		if err := json.Unmarshal(text, v); err == nil {
+			t.Errorf("%T decoded from %s", v, text)
+		}
 	}
 }

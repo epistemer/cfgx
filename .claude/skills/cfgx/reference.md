@@ -1,4 +1,4 @@
-# cfgx v0.5.0 reference
+# cfgx v0.6.0 reference
 
 With seal v0.1.1. `go doc github.com/epistemer/cfgx/dsl <Name>` has the
 authoritative text for anything here; docs/interface.md in
@@ -79,7 +79,7 @@ and every command that loads a also loads b.
 | `BindRoot(root, opts...)` | Adds `--config` and the global flags; call before Execute |
 | `ConfigCommand()` | `config init`, `print`, `explain`, `validate`, `schema`, `env` |
 | `Test(edit func(*Values)) *All`, `Values`, `All` | Test configuration from defaults; `Values` nests one struct per group (`v.RateLimit.RPS`) |
-| `Update` (`SetX`, `ResetX`), `Key`/`KeyX`, `Change` (`Has`, `Keys`) | Writing mutable settings. X is the getter's name: `SetRateLimitRPS`, `KeyRateLimitRPS`. `type Key string`; a `KeyX` constant's value is the key's path, so `string(settings.KeyX)` is what `store.Store` and `cfgx.Problem.Key` take. Only mutable keys get one |
+| `Update` (`SetX`, `ResetX`), `Key`/`KeyX`, `Change` (`Has`, `Keys`) | Writing mutable settings. X is the getter's name: `SetRateLimitRPS`, `KeyRateLimitRPS`. `type Key = store.Key`; an app with a store gets a `KeyX` variable for every key of its groups, static ones too, and `KeyX.Path()` is what `cfgx.Problem.Key` holds (v0.6.0) |
 | `s.Update(ctx, fn, opts...)`, `s.OnChange(fn)` | On commands that load a mutable key |
 | `s.Store()`, `s.Snapshot()`, `s.Close()` | On commands that have the store |
 | `L10nX` (`L10nServer`, `L10nServerPort`), `L10n(path) i18n.TKer` | With `App.Labels`, written by i18n's generator through genx: labels `settings.<path>`; enum values `settings.<key path>.<value>`, found by `L10n` only, and none when the enum's type has `Label()` |
@@ -99,14 +99,19 @@ and every command that loads a also loads b.
 
 - `Keys() []KeyInfo` and `List() []Setting`: every key of the command,
   with secrets masked. `Get(key) (Setting, error)`; an unknown key's error
-  is plain text, with no sentinel. Key arguments are strings: pass
-  `string(settings.KeyX)` or a `KeyInfo.Key`, never a literal.
+  is plain text, with no sentinel. Key arguments are a `Key`: pass
+  `settings.KeyX` or a `KeyInfo.Key`.
+- `Lookup(path) (Key, bool)`: the command's key with that path, for text from
+  a form or a URL; false when there is none.
+- `Key` (a struct): `Path()`, `String()`, `IsZero()`, `MarshalText` (the
+  path), and no `UnmarshalText`. `NewKey(path)` is for generated code. Every
+  `Store` method that takes a `Key` refuses the zero one.
 - `Setting`: KeyInfo (`Key`, `Description`, `Type`, `Mutable`,
   `Default`, `Enum`, `Schema`, `Tags`, `Format`: `store.FormatDateTime`
   (`date-time`), `store.FormatDate` (`date`) or empty, v0.5.0), plus `Value` (a mutable key's canonical text; a static key's value as
   `config explain` shows it, secrets masked),
   `Source` (display text), `Shadowed`, `Change *Record` and `Invalid`.
-- `Update(ctx, map[string]string, opts...) error` and `Reset(ctx, []string, opts...) error`
+- `Update(ctx, map[Key]string, opts...) error` and `Reset(ctx, []Key, opts...) error`
   write canonical text, all or nothing. Writing back the `Value` that `Get`
   returned changes nothing.
 - `History(key, limit) ([]Record, error)`: newest first, at most 1000 kept. A
