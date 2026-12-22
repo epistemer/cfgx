@@ -9,8 +9,7 @@ taken for you, what's next, and what's waiting on you. The terms are in
 - **Asked by you:** no Arabic letter in the code, and the English written
   beside one goes with it (2026-12-22).
 - **Landed:** the example's label test makes a translation from the
-  label's own text (`translated`), and finds the keys through the labels
-  instead of writing their names again.
+  label's text (`translated`) instead of holding one.
 - **How it got in:** the test wrote a second language by hand, and nothing
   looked for it. neozp's `tools/agents/check` now does.
 - No change to the exported API.

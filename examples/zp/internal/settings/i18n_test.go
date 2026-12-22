@@ -17,13 +17,16 @@ func translated(text string) string { return "ar: " + text }
 // them, a translation shows in its locale, and L10n finds them by path.
 func TestLabels(t *testing.T) {
 	tr := i18ntest.New(t, i18n.Locale{Code: "en", NativeName: "English"})
-	if err := tr.CreateLocale(i18n.Locale{Code: "ar"}); err != nil {
+	if err := tr.CreateLocale(i18n.Locale{Code: "ar", RTL: true}); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"server.port", "log.level.debug", "scheduler.retry"} {
-		l := settings.L10n(path)
-		if err := tr.Set("ar", l.K(), translated(l.T(t.Context()))); err != nil {
-			t.Fatalf("Set %s: %v", l.K(), err)
+	for key, text := range map[string]string{
+		"settings.server.port":     "Listen port",
+		"settings.log.level.debug": "debug",
+		"settings.scheduler.retry": "Retry policy",
+	} {
+		if err := tr.Set("ar", key, translated(text)); err != nil {
+			t.Fatalf("Set %s: %v", key, err)
 		}
 	}
 	ar, en := i18ntest.Context(t, tr, "ar"), i18ntest.Context(t, tr, "en")
@@ -36,7 +39,7 @@ func TestLabels(t *testing.T) {
 	}
 	for path, want := range map[string]string{
 		"server.port":     translated("Listen port"),
-		"scheduler.retry": translated(settings.L10n("scheduler.retry").T(en)),
+		"scheduler.retry": translated("Retry policy"),
 		"log.level.debug": translated("debug"),
 		"log.level.info":  "info",
 		"database":        "Database connection",
