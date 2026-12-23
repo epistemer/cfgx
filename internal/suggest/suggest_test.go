@@ -122,7 +122,7 @@ func TestClosest(t *testing.T) {
 		},
 		{
 			name:       "multi-byte runes distance 1",
-			input:      "héllo",
+			input:      "h\u00e9llo",
 			candidates: []string{"hello", "world"},
 			want:       "hello",
 			wantOK:     true,
@@ -130,8 +130,8 @@ func TestClosest(t *testing.T) {
 		{
 			name:       "multi-byte runes reverse",
 			input:      "hello",
-			candidates: []string{"héllo", "world"},
-			want:       "héllo",
+			candidates: []string{"h\u00e9llo", "world"},
+			want:       "h\u00e9llo",
 			wantOK:     true,
 		},
 		{
@@ -314,27 +314,27 @@ func TestDistance(t *testing.T) {
 			want: 3,
 		},
 		{
-			name: "multi-byte rune substitution héllo to hello",
-			a:    "héllo",
+			name: "multi-byte rune substitution h\u00e9llo to hello",
+			a:    "h\u00e9llo",
 			b:    "hello",
 			want: 1,
 		},
 		{
-			name: "multi-byte rune café to cafe",
-			a:    "café",
+			name: "multi-byte rune caf\u00e9 to cafe",
+			a:    "caf\u00e9",
 			b:    "cafe",
 			want: 1,
 		},
 		{
 			name: "multi-byte rune transposition",
-			a:    "日本語",
-			b:    "日語本",
+			a:    "\u65e5\u672c\u8a9e",
+			b:    "\u65e5\u8a9e\u672c",
 			want: 1,
 		},
 		{
 			name: "multi-byte rune deletion",
-			a:    "日本語",
-			b:    "日本",
+			a:    "\u65e5\u672c\u8a9e",
+			b:    "\u65e5\u672c",
 			want: 1,
 		},
 	}
@@ -360,13 +360,13 @@ func TestDistanceSymmetric(t *testing.T) {
 		{"ca", "abc"},
 		{"hsot", "host"},
 		{"prot", "port"},
-		{"héllo", "hello"},
-		{"café", "cafe"},
+		{"h\u00e9llo", "hello"},
+		{"caf\u00e9", "cafe"},
 		{"ZP_DATABSE_HOST", "ZP_DATABASE_HOST"},
 		{"database", "server"},
 		{"kitten", "sitting"},
 		{"rosettacode", "raisethysword"},
-		{"日本語", "日語本"},
+		{"\u65e5\u672c\u8a9e", "\u65e5\u8a9e\u672c"},
 	}
 
 	for _, pair := range pairs {

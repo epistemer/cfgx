@@ -2,7 +2,7 @@
   "format": "1",
   "settings": {
     "empty": "eyJ2YWx1ZSI6IiIsInVwZGF0ZWRfYXQiOiIwMDAxLTAxLTAxVDAwOjAwOjAwWiJ9",
-    "naughty.é": "eyJ2YWx1ZSI6ImNhZsOpIFwicXVvdGVkXCIg4piDIiwidXBkYXRlZF9hdCI6Ijk5OTktMTItMzFUMjM6NTk6NTlaIiwidXBkYXRlZF9ieSI6IngifQ==",
+    "naughty.\u00e9": "eyJ2YWx1ZSI6ImNhZsOpIFwicXVvdGVkXCIg4piDIiwidXBkYXRlZF9hdCI6Ijk5OTktMTItMzFUMjM6NTk6NTlaIiwidXBkYXRlZF9ieSI6IngifQ==",
     "rate.limit": "eyJ2YWx1ZSI6IjI1MCIsImVwb2NoIjoxLCJ1cGRhdGVkX2F0IjoiMjAyNi0xMS0xMVQwMDowMDowMFoiLCJ1cGRhdGVkX2J5Ijoib3BzIiwicmVhc29uIjoicmFpc2VkIn0="
   },
   "history": {
@@ -22,7 +22,7 @@
         "eyJ2YWx1ZSI6IiIsInVwZGF0ZWRfYXQiOiIyMDI2LTExLTExVDAwOjAwOjAwWiIsInVwZGF0ZWRfYnkiOiJvcHMiLCJyZXNldCI6dHJ1ZX0="
       ]
     ],
-    "naughty.é": [
+    "naughty.\u00e9": [
       [
         "AAAAAAAAAAE=",
         "eyJ2YWx1ZSI6ImNhZsOpIFwicXVvdGVkXCIg4piDIiwidXBkYXRlZF9hdCI6Ijk5OTktMTItMzFUMjM6NTk6NTlaIiwidXBkYXRlZF9ieSI6IngifQ=="

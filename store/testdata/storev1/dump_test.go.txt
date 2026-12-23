@@ -33,7 +33,7 @@ func TestDumpV1(t *testing.T) {
 	}
 	for _, cs := range [][]storage.Change{
 		{set("rate.limit", "100", 0, t1, "admin", "first"), set("mail.from", "a@example.com", 2, t2, "", "")},
-		{set("rate.limit", "250", 1, t2, "ops", "raised"), set("naughty.é", "café \"quoted\" ☃", 0, t3, "x", "")},
+		{set("rate.limit", "250", 1, t2, "ops", "raised"), set("naughty.\u00e9", "caf\u00e9 \"quoted\" ☃", 0, t3, "x", "")},
 		{{Key: "mail.from", History: storage.Record{UpdatedAt: t2, UpdatedBy: "ops", Reset: true}}},
 		{set("empty", "", 0, time.Time{}, "", "")},
 	} {
