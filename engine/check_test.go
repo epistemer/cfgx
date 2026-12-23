@@ -57,7 +57,7 @@ func TestCheck(t *testing.T) {
 }
 
 func TestConstraintMessages(t *testing.T) {
-	if err := Length("héllo", 1, 4); err == nil || err.Error() != "must be 1 to 4 characters long, not 5" {
+	if err := Length("h\u00e9llo", 1, 4); err == nil || err.Error() != "must be 1 to 4 characters long, not 5" {
 		t.Errorf("Length: %v", err)
 	}
 	if err := Length("ab", 3, 3); err == nil || err.Error() != "must be 3 characters long, not 2" {

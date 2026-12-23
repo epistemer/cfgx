@@ -27,7 +27,7 @@ func TestRecordRoundTrip(t *testing.T) {
 	zone := time.FixedZone("EET", 2*3600)
 	for name, r := range map[string]storage.Record{
 		"zero":     {},
-		"full":     {Raw: "café \"x\"", Epoch: 3, UpdatedAt: time.Date(2026, 11, 10, 9, 30, 15, 123456789, time.UTC), UpdatedBy: "admin", Reason: "why"},
+		"full":     {Raw: "caf\u00e9 \"x\"", Epoch: 3, UpdatedAt: time.Date(2026, 11, 10, 9, 30, 15, 123456789, time.UTC), UpdatedBy: "admin", Reason: "why"},
 		"reset":    {UpdatedAt: time.Date(2026, 11, 10, 0, 0, 0, 0, time.UTC), Reset: true},
 		"year9999": {Raw: "x", UpdatedAt: time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)},
 		"empty":    {Raw: "", UpdatedBy: "x"},
@@ -145,7 +145,7 @@ func checkUpgraded(t *testing.T, b storage.Backend) {
 		!rl.UpdatedAt.Equal(time.Date(2026, 11, 11, 0, 0, 0, 0, time.UTC)) {
 		t.Errorf("rate.limit = %+v", rl)
 	}
-	if r := recs["naughty.é"]; r.Raw != "café \"quoted\" ☃" || !r.UpdatedAt.Equal(time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)) {
+	if r := recs["naughty.\u00e9"]; r.Raw != "caf\u00e9 \"quoted\" ☃" || !r.UpdatedAt.Equal(time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)) {
 		t.Errorf("naughty = %+v", r)
 	}
 	if r := recs["empty"]; r.Raw != "" || !r.UpdatedAt.IsZero() {
