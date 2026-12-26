@@ -74,19 +74,19 @@ it came from.
 
 ## Naming rules
 
-For key `max_body` in group `server` of app `zp` (env prefix `ZP`):
+For key `max_body` in group `server` of app `shop` (env prefix `SHOP`):
 
 | What | Derived name | Override |
 |------|--------------|----------|
 | File key | `server.max_body` | `.Key("...")` (last segment only) |
-| Env var | `ZP_SERVER_MAX_BODY` | `.Env("FULL_NAME")`, `App.EnvPrefix` |
+| Env var | `SHOP_SERVER_MAX_BODY` | `.Env("FULL_NAME")`, `App.EnvPrefix` |
 | Flag | `--server-max-body` | `.Flag("name")`, `Group.FlagPrefix("")` gives `--max-body` |
 | Getter | `ServerMaxBody()` | `.GoName("Seg")` on the key or group |
 | Group interface | `settings.Server` | `Group.GoName("DB")` gives `settings.DB`, `DBHost()` |
 | Key variable (apps with a store) | `settings.KeyServerMaxBody` | follows the getter |
 
 - Dotted key names nest: `dsl.Duration("otp.ttl", ...)` in `auth` gives
-  `auth.otp.ttl`, `ZP_AUTH_OTP_TTL`, `--auth-otp-ttl` and `AuthOTPTTL()`.
+  `auth.otp.ttl`, `SHOP_AUTH_OTP_TTL`, `--auth-otp-ttl` and `AuthOTPTTL()`.
   A nested `dsl.Group` inside a group does the same.
 - Go names capitalize initialisms. The built-in list has ID, URL, TLS,
   HTTP, DB and more; add others with `App.Initialisms("OTP", "JWT", "SMTP")`.
@@ -194,7 +194,7 @@ func Group() *dsl.GroupDef {
 
 // the app's schema
 var SMTP = mailerschema.Group()
-var App = dsl.App("zp", "...", SMTP /* , ... */)
+var App = dsl.App("shop", "...", SMTP /* , ... */)
 var Serve = dsl.Command("Serve").Uses(SMTP)
 
 // the app: *settings.Serve satisfies mailer.Config

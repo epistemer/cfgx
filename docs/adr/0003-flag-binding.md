@@ -17,7 +17,7 @@ and repeatable flags, `--help`, and shell completion, and that cfgx keeps
 control of parsing and error messages.
 
 The spike (`spikes/s2-flags`, code at commit `e1e3e77`) used cobra v1.10.2 and
-pflag v1.1.0, with a `zp` root that has a persistent `--log-level` and a `serve`
+pflag v1.1.0, with a `shop` root that has a persistent `--log-level` and a `serve`
 command with `--port`/`-p`, `--color`, `--tag` and `--cert`.
 
 ## Options

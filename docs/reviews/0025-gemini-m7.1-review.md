@@ -12,7 +12,7 @@
 |----|----------|---------|------------|
 | F01 | Critical | `trim` deletes with a cursor and then calls `Next`, which skips an entry after a delete: trimming more than one entry removes every other one, newest included. | Accepted: `trim` deletes from `First` up to the oldest sequence to keep, `last - max + 1`. `TestTrimSeveral` trims seven at once. |
 | F02 | Critical | The command holds the store during `run` but doesn't hand it over, so a `WithStore` command can't use it. | Rejected for M7.1: `Store()` on command types is M7.7. |
-| F03 | Major | A read-only open accepts a bbolt file without the `cfgx` bucket. | Rejected: that is a store nothing has written yet, such as zp's existing file, which the app shares with cfgx (§7.3). |
+| F03 | Major | A read-only open accepts a bbolt file without the `cfgx` bucket. | Rejected: that is a store nothing has written yet, such as an app's existing file, which it shares with cfgx (§7.3). |
 | F04 | Major | The 64 KiB limit doesn't cover history entries. | Accepted. |
 | F05 | Minor | An invalid `App.Store` key keeps its index, so commands add it. | Rejected: the problem stops generation, so nothing is generated. |
 | F06 | Minor | Counting the history on every write is O(n). | Accepted with F01: trimming seeks by sequence and counts nothing. |

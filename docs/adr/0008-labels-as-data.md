@@ -22,7 +22,7 @@ costs:
   doesn't require i18n, so nothing in cfgx pins `i18n.Key` or `i18n.TKer`.
   Only the modules under `examples/` compile the result.
 - Every later neozp generator (models, enums, routes) would carry the same
-  template. In zp, four generators did.
+  template. Doing it per package means one more generator each time.
 - cfgx has to manage a file it may not be writing: dropping `App.I18n()`
   leaves a stub, because `go generate` fails when a file it listed disappears.
 

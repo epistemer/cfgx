@@ -47,7 +47,7 @@ Decisions made after the lock are amendments, listed in §12.
 ## 2. Project layout
 
 ```
-cmd/zp/main.go                    # hand-written: cobra tree
+cmd/shop/main.go                    # hand-written: cobra tree
 internal/settings/
   schema/schema.go                # hand-written: THE schema (DSL)
   settings.go                     # hand-written: //go:generate line + computed methods
@@ -96,8 +96,8 @@ import (
 
 	"github.com/epistemer/cfgx/dsl"
 
-	"zp/internal/validate"
-	"zp/models"
+	"shop/internal/validate"
+	"shop/models"
 )
 
 // Tags: cross-cutting sets of keys that become interfaces.
@@ -174,9 +174,9 @@ var Server = dsl.Group("server", "HTTP server",
 var Scheduler = dsl.Group("scheduler", "Task scheduler",
 	dsl.Location("location", "Scheduler timezone").Default("Africa/Cairo"),
 	dsl.Enum("execmode", "Task execution mode",
-		models.ZpTaskExecutionModeSequential,
-		models.ZpTaskExecutionModeParallel,
-	).Default(models.ZpTaskExecutionModeSequential),
+		models.TaskExecutionModeSequential,
+		models.TaskExecutionModeParallel,
+	).Default(models.TaskExecutionModeSequential),
 	dsl.Int("workers", "Concurrent workers").DefaultFunc(runtime.NumCPU),
 	dsl.Group("retry", "Retry policy",
 		dsl.Int("max", "Maximum retries").Default(3),
@@ -189,11 +189,11 @@ var boltFile = dsl.Path("bolt", "Bolt database file; also holds runtime settings
 var Storage = dsl.Group("storage", "Local storage", boltFile)
 
 // The application.
-var App = dsl.App("zp", "ZaynPay backend",
+var App = dsl.App("shop", "Shop backend",
 	Log, DB, SMTP, Auth, Server, Scheduler, Storage,
 ).
-	EnvPrefix("ZP").
-	ConfigFile("config", ".", "$HOME/.zp", "/etc/zp").
+	EnvPrefix("SHOP").
+	ConfigFile("config", ".", "$HOME/.shop", "/etc/shop").
 	Initialisms("OTP", "JWT", "SMTP", "MFA").
 	Global(Log).
 	Store(boltFile)
@@ -221,7 +221,7 @@ Notes on the example:
   `AtMostOne(apiToken, apiKeys)` are typed references. A misspelling doesn't compile.
 - **Every key needs a description.** The generator refuses to run without one.
 - **Generics are used internally but never written out.** For example, `Enum`
-  infers `models.ZpTaskExecutionMode` from its arguments, so `.Default(...)` only
+  infers `models.TaskExecutionMode` from its arguments, so `.Default(...)` only
   accepts that type.
 
 ### 3.2 Key constructors
@@ -321,12 +321,12 @@ and `AllOrNone` can't have non-zero defaults; that's a generate-time error.
 
 ### 3.6 Naming conventions
 
-For key path `server.tls.cert` in app `zp`:
+For key path `server.tls.cert` in app `shop`:
 
 | Surface | Derived name | Override |
 |---------|--------------|----------|
 | File key | `server: { tls: { cert: … } }` | `.Key` |
-| Env | `ZP_SERVER_TLS_CERT` | `.Env` |
+| Env | `SHOP_SERVER_TLS_CERT` | `.Env` |
 | Flag | `--server-tls-cert` (or `--tls-cert` under `FlagPrefix("")`) | `.Flag`, `.FlagPrefix` |
 | Getter | `ServerTLSCert()` | `.GoName` |
 
@@ -340,7 +340,7 @@ both declarations.
 |--------|---------|
 | `dsl.App(name, desc, groups...)` | the root |
 | `.EnvPrefix(p)` | defaults to the upper-cased app name |
-| `.ConfigFile(basename, searchPaths...)` | search paths tried in order, skipping any whose `$VAR` is unset or empty; in each, `.yaml`, `.yml` and `.json` are tried, and two matches is an error. `--config` or `ZP_CONFIG` overrides the search and must exist (A11) |
+| `.ConfigFile(basename, searchPaths...)` | search paths tried in order, skipping any whose `$VAR` is unset or empty; in each, `.yaml`, `.yml` and `.json` are tried, and two matches is an error. `--config` or `SHOP_CONFIG` overrides the search and must exist (A11) |
 | `.Formats(dsl.YAML, dsl.JSON)` | accepted file formats (default: both) |
 | `.Initialisms(...)` | extra initialisms |
 | `.Global(groups...)` | settings every command gets, bound as persistent flags on the root |
@@ -427,7 +427,7 @@ type Server interface {
 // Scheduler embeds the interface of its nested dsl.Group("retry", ...)
 type Scheduler interface {
 	SchedulerLocation() *time.Location
-	SchedulerExecMode() models.ZpTaskExecutionMode
+	SchedulerExecMode() models.TaskExecutionMode
 	SchedulerWorkers() int
 	SchedulerRetry
 	RetryPolicy() types.RetryPolicy // computed
@@ -595,7 +595,7 @@ if l := settings.L10n(k.Key.Path() + "." + v); l != nil { { l.T(ctx) } } else { 
 
 ```go
 func main() {
-	root := &cobra.Command{Use: "zp", Short: "ZaynPay backend"}
+	root := &cobra.Command{Use: "shop", Short: "Shop backend"}
 	settings.BindRoot(root, cfgx.WithLogger(logger)) // optional: any *slog.Logger; default is stderr
 
 	root.AddCommand(
@@ -626,7 +626,7 @@ func main() {
 ```go
 package mailer
 
-import "zp/internal/settings"
+import "shop/internal/settings"
 
 type Mailer struct{ cfg settings.Mailer }
 
@@ -678,8 +678,8 @@ dumps.
 
 Secret defaults:
 - not exposed as a flag (`ps` and shell history would leak it)
-- `ZP_DATABASE_PASSWORD_FILE=/run/secrets/db` is accepted instead of
-  `ZP_DATABASE_PASSWORD`; setting both is an error, and one trailing newline is
+- `SHOP_DATABASE_PASSWORD_FILE=/run/secrets/db` is accepted instead of
+  `SHOP_DATABASE_PASSWORD`; setting both is an error, and one trailing newline is
   trimmed
 - never shown in error or warning messages: a problem names the key and the
   rule, not the value
@@ -745,7 +745,7 @@ bbolt is built in. The schema names the database file with `App.Store(pathKey)`
   it after `run` returns; `LoadX` callers call `Close()`.
 - bbolt lets one process open a file at a time. Inside the process, cfgx is the
   only opener, and the app shares the handle through `Store().DB()`.
-- In another process (for example `zp config explain` while `zp serve` runs),
+- In another process (for example `shop config explain` while `shop serve` runs),
   cfgx waits up to a timeout. Then the `config` subcommands carry on without
   stored values and say so, and anything that needs the store fails with
   "store is held by a running process".
@@ -757,7 +757,7 @@ err := s.Update(ctx, func(u *settings.Update) error {
 	u.SetServerRateLimit(200)
 	u.ResetAuthOTPLength() // remove the override; the bootstrap value applies again
 	return nil
-}, cfgx.By("admin@zp"), cfgx.Reason("Black Friday traffic"))
+}, cfgx.By("admin@shop"), cfgx.Reason("Black Friday traffic"))
 ```
 
 **Dynamic access**, for a settings dashboard or other generic code. Inject it like
@@ -799,7 +799,7 @@ type KeyInfo struct {
 type Setting struct {
 	KeyInfo
 	Value    string   // canonical text; secrets masked
-	Source   string   // "store", "flag --port", "env ZP_DATABASE_HOST", "file config.yaml:7", "default"
+	Source   string   // "store", "flag --port", "env SHOP_DATABASE_HOST", "file config.yaml:7", "default"
 	Shadowed []string // sources hidden by a stored value
 	Change   *Record  // last stored change, if any
 	Invalid  string   // why a stored value was ignored, if it was
@@ -847,7 +847,7 @@ package cfgx
 type Problem struct {
 	Key     string // the setting, e.g. database.port
 	Message string // what is wrong with it, for logs
-	Source  string // where the value came from, e.g. "env ZP_DATABASE_PORT"; "" if nowhere
+	Source  string // where the value came from, e.g. "env SHOP_DATABASE_PORT"; "" if nowhere
 	Err     error  // the error the key's Validate function returned, unchanged; nil otherwise
 }
 
@@ -880,17 +880,17 @@ if errors.As(err, &probs) {
 ## 8. Generated `config` subcommand
 
 ```
-zp config init       write config.example.yaml as config.yaml
-zp config print      effective config as YAML (secrets masked)
-zp config explain    every key: value, source, default
-zp config validate   load and validate; exit non-zero on problems
-zp config schema     print JSON Schema
-zp config env        print the env vars this binary understands
+shop config init       write config.example.yaml as config.yaml
+shop config print      effective config as YAML (secrets masked)
+shop config explain    every key: value, source, default
+shop config validate   load and validate; exit non-zero on problems
+shop config schema     print JSON Schema
+shop config env        print the env vars this binary understands
 ```
 
 Each subcommand covers every key in the schema, and `validate` then requires
 every command's required keys. An optional command name, as typed on the command
-line, narrows it to that command's keys: `zp config validate migrate`. The
+line, narrows it to that command's keys: `shop config validate migrate`. The
 subcommands see default, file, env and store values, never other commands'
 flags, and never check command-only `Args` (A9).
 
@@ -898,20 +898,20 @@ flags, and never check command-only `Args` (A9).
 
 ```
 KEY                VALUE         SOURCE
-server.port        9090          env ZP_SERVER_PORT
-database.host      db.internal   env ZP_DATABASE_HOST
-database.password  ******        file /etc/zp/config.yaml:7
-auth.otp.length    8             store (2026-11-02, admin@zp: "PCI review")
+server.port        9090          env SHOP_SERVER_PORT
+database.host      db.internal   env SHOP_DATABASE_HOST
+database.password  ******        file /etc/shop/config.yaml:7
+auth.otp.length    8             store (2026-11-02, admin@shop: "PCI review")
 scheduler.workers  16            default runtime.NumCPU()
 ```
 
 Startup errors list every problem with its source:
 
 ```
-zp: invalid configuration (3 problems)
-  database.port: 70000 is out of range 1..65535 (env ZP_DATABASE_PORT)
+shop: invalid configuration (3 problems)
+  database.port: 70000 is out of range 1..65535 (env SHOP_DATABASE_PORT)
   scheduler.execmode: "paralel" is not one of sequential, parallel; did you mean "parallel"? (config.yaml:14:13)
-  auth: token and keys are mutually exclusive (token: env ZP_AUTH_TOKEN, keys: config.yaml:22:9)
+  auth: token and keys are mutually exclusive (token: env SHOP_AUTH_TOKEN, keys: config.yaml:22:9)
 warning: unknown key "databse" in config.yaml:3:1; did you mean "database"?
 warning: database.ssl_mode is deprecated, use database.sslmode (config.yaml:9:3)
 ```
@@ -973,12 +973,12 @@ warning: database.ssl_mode is deprecated, use database.sslmode (config.yaml:9:3)
 | 2026-11-07 | **A10.** Secret hardening: no secret values in messages; `X` with `X_FILE` is an error; regular files with size limits; no mutable secrets; accurate wording for unexported fields (§3.2, §7.1). Review 0001, F12. | Amendment |
 | 2026-11-07 | **A11.** Paths and discovery: `SecretFile` and `File` resolve like `Path`; an explicit config path must exist; unset variables skip a search path; `.yaml`, `.yml`, `.json` order, and two matches is an error (§3.2, §3.7). Review 0001, F13. | Amendment |
 | 2026-11-08 | **A12.** Every generated command type has `Args() []string`, returning the positional arguments cobra parsed, so run functions keep the signature `func(ctx, *Serve) error` (§3.8, §5.2). Chosen by epistemer over adding an `args` parameter to every run function. | Amendment |
-| 2026-11-12 | **A13.** `App.I18n()` generates `zz_<package>_i18n.go`: an `epistemer/i18n` key per group, key and enum value (`settings.<path>`, text from the description or the value), an `L10n<Name>` variable per group and key, and `L10n(path)` (§3.7, §5.5, §9). Requested by epistemer: every neozp package that generates code generates its locales too, following zp's `gen` conventions. Opt-in, the key names and `L10n` decided by Claude; overturnable. | Amendment |
+| 2026-11-12 | **A13.** `App.I18n()` generates `zz_<package>_i18n.go`: an `epistemer/i18n` key per group, key and enum value (`settings.<path>`, text from the description or the value), an `L10n<Name>` variable per group and key, and `L10n(path)` (§3.7, §5.5, §9). Requested by epistemer: every neozp package that generates code generates its locales too. Opt-in, the key names and `L10n` decided by Claude; overturnable. | Amendment |
 | 2026-11-13 | **A14.** `App.Labels()` replaces `App.I18n()`. With it, `cfgx gen` writes `zz_<package>.labels.json` next to the generated code: the labels of A13 as data, in the `labels/v1` shape neozp's generators share, with the same keys, texts, paths and `L10n<Name>` names, which cfgx still claims. cfgx no longer writes `zz_<package>_i18n.go`; i18n's `labels` generator writes it from that file, run by the neozp generation driver, with the same declarations. `App.I18n()` was never in a tagged release, so it goes without a deprecation period (§3.7, §5.5, §9; [ADR 0008](adr/0008-labels-as-data.md)). Direction chosen by epistemer: one generation pipeline over shared metadata, in place of A13's rule that every generator writes its own locales. `App.Labels()`, the file's name and place, and staying opt-in decided by Claude; overturnable. In effect since roadmap M11.2 (2026-11-13). | Amendment |
 | 2026-11-24 | **A15.** `cfgx.Problem` gets `Err error`: the error the key's `Validate` function returned, unchanged, so a settings page can show a translated, public error on the right field. `Message` stays `Err.Error()`. nil for every problem cfgx finds itself (§7.4). `cfgx.Errors` gets no `Unwrap` (question C1b, answered no). From Confab iteration 1, finding F12 (question C1). Direction chosen by epistemer on 2026-11-24; the field's name and when it is set proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
 | 2026-11-24 | **A16.** With `App.Labels`, an `Enum` whose Go type has a `Label()` method (value receiver, no parameters, one result) gets no `settings.<key>.<value>` labels; the key's own label stays (§3.2, §5.5; [ADR 0009](adr/0009-enum-labels-from-the-type.md)). Reverses A14 for that case. `store.KeyInfo` doesn't list the typed values (question C2b, answered no). From Confab iteration 1, finding F3 (question C2). Direction chosen by epistemer on 2026-11-24; the structural test proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
 | 2026-11-24 | **A17.** `cfgx init -name <app>` names the app: the program, the cobra command, the config file, the generated artifacts and the env prefix. It defaults to the module path's last element, as before. A `-name` must be lower-case letters, digits and single dashes, starting with a letter, or init refuses it (§9). `go build .` still names a binary after the module path, so init builds with `-o <app>` and the README says so. From Confab iteration 1, finding F1 (question C3). Direction chosen by epistemer on 2026-11-24; the flag and its rule proposed by Claude and locked by epistemer on 2026-11-24. | Amendment |
 | 2026-12-01 | **A18.** The store's records are protobuf, not JSON (`meta/format` 2; a read-write `Open` upgrades a format 1 file in place, whole or not at all; a read-only one reads format 1 as it is), and `google.golang.org/protobuf` joins bbolt as a dependency of `cfgx/store` only (§2, §7.3; [ADR 0010](adr/0010-protobuf-records.md)). No exported name or signature changes. Applies epistemer's rule for binary serialization, found missing by the progress report of 2026-11-29 (§5.4); decided by Claude under ownership.md. | Clarification, no interface change |
 | 2026-12-05 | **A19.** A Text key can say what its text holds: `TextKey.Format(dsl.FormatDateTime \| dsl.FormatDate)`, with `FormatDateTime` inferred for a `time.Time` key. The generated JSON Schema gives the value that `format`, `store.KeyInfo` gains a `Format` string, the generated `engine.Key` carries it, and `docs/CONFIG.md` shows it beside the type ([ADR 0011](adr/0011-key-format-hint.md)). Additive: no existing exported name or signature changes; the IR version is 21, so a schema built against an older cfgx fails with the version message. From Confab's findings F83 (the settings pages could not tell a time key from text). Decided by epistemer on 2026-12-05 (neozp D16). | Amendment |
-| 2026-12-11 | **A20.** A nested module `github.com/epistemer/cfgx/seal` seals a database field under a configured key: AES-256-GCM bound to the field's name and the row, a key id in each value for rotation, keyed hashes for lookups, the keyring in one `Secret` (§7.1.1, [ADR 0012](adr/0012-sealed-fields.md)). Additive: the root module is unchanged. Asked for in neozp#31 (ZaynPay's FN-25); its shape decided by Claude under neozp D19, overturnable. | Amendment |
+| 2026-12-11 | **A20.** A nested module `github.com/epistemer/cfgx/seal` seals a database field under a configured key: AES-256-GCM bound to the field's name and the row, a key id in each value for rotation, keyed hashes for lookups, the keyring in one `Secret` (§7.1.1, [ADR 0012](adr/0012-sealed-fields.md)). Additive: the root module is unchanged. Asked for in neozp#31; its shape decided by Claude under neozp D19, overturnable. | Amendment |
 | 2026-12-16 | **A21.** Settings are named by a typed key in Go, not a string. `cfgx/store` gains `Key` (a struct, so an untyped string constant can't stand in), `NewKey` for generated code and `(*Store).Lookup(path)` for text from a form; `Get`, `History`, `Update` and `Reset` take `Key`, and `KeyInfo.Key` is a `Key`. In an app with a store the generated `Key` becomes `type Key = store.Key`, and every key of the groups gets a `Key<Getter>` variable, static ones included, in place of the constants for mutable keys. Breaking (v0.6.0): `Store().Get("brand.contact")` becomes `Store().Get(settings.KeyBrandContact)`, and `KeyInfo.Key` as text is `KeyInfo.Key.Path()`. A `KeyInfo` encodes to the same JSON as before and no longer decodes from it. Every method of `Store` refuses the zero `Key` (2026-12-22). Defaults taken under epistemer's rule that neozp has no magic strings (2026-12-16): all keys get a variable, not only the mutable ones; arguments don't (they are per run); `Lookup` is the only way from text to a `Key` besides `NewKey`; no `UnmarshalText`. | Amendment |
