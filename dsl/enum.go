@@ -28,9 +28,9 @@ type EnumKey[T comparable] struct {
 // named T must be exported from a package the generated code can import.
 //
 //	dsl.Enum("execmode", "Task execution mode",
-//		models.ZpTaskExecutionModeSequential,
-//		models.ZpTaskExecutionModeParallel,
-//	).Default(models.ZpTaskExecutionModeSequential)
+//		models.TaskExecutionModeSequential,
+//		models.TaskExecutionModeParallel,
+//	).Default(models.TaskExecutionModeSequential)
 func Enum[T comparable](name, desc string, values ...T) *EnumKey[T] {
 	k := &EnumKey[T]{values: values}
 	k.init(k, name, desc, ir.KindEnum, nil, caller(1))

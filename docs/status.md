@@ -171,7 +171,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Landed:**
   - **M11.3** ([PR #44](https://github.com/epistemer/cfgx/pull/44)): the
     CHANGELOG for `v0.2.0` lists `App.Labels()` and says `App.I18n()` was
-    never released. `examples/zp` and its bench module require the released
+    never released. `examples/backend` and its bench module require the released
     i18n `v0.2.0` and genx `v0.1.0`.
   - **`v0.2.0`** is tagged, and `@latest` resolves to it through the module
     proxy.
@@ -194,7 +194,7 @@ write was refused either way, so nothing failed. *What catches it now:*
     `App.I18n()` printed, a check against genx's `labels/v1` schema, and
     e2e scripts.
   - **M11.2** ([PR #43](https://github.com/epistemer/cfgx/pull/43)):
-    `examples/zp` generates through genx (`v0.1.0-rc.3`) and i18n's
+    `examples/backend` generates through genx (`v0.1.0-rc.3`) and i18n's
     generator; a test shows the new `zz_settings_i18n.go` declares what
     `App.I18n()` wrote. Then `App.I18n()`, `RenderI18n` and the stub went,
     never released. Interface §3.7, §5.5 and §9, implementation §2.5, the
@@ -240,7 +240,7 @@ write was refused either way, so nothing failed. *What catches it now:*
     `zz_<package>.labels.json`, next to the generated code.
   - `App.I18n()` goes without a deprecation period, since no tag has it, and
     no tag is cut between M11.1 and M11.2.
-- **Checked:** the 62 labels of `examples/zp`, copied by a script from
+- **Checked:** the 62 labels of `examples/backend`, copied by a script from
   today's `zz_settings_i18n.go` into a `labels/v1` file and rendered by a
   prototype of i18n's generator (one jq query, one Go template), give the
   same 117 lines of declarations as that file. Only comments differ.
@@ -262,7 +262,7 @@ write was refused either way, so nothing failed. *What catches it now:*
   group, key and enum value, named `settings.<path>`, with the description
   as its English text. Each group and key gets an `L10n<Name>` variable, and
   `L10n(path)` finds any label by the path `Store().Keys()` gives.
-  `examples/zp` uses it, and a new test loads a real translator over the
+  `examples/backend` uses it, and a new test loads a real translator over the
   labels and renders an Arabic translation. Interface §3.7, §5.5, §9 and
   amendment A13; README; CHANGELOG under Unreleased.
   - The IR version is now 18, so every `cfgx.lock.json` changes one line.
@@ -277,7 +277,7 @@ write was refused either way, so nothing failed. *What catches it now:*
   make every one of them require i18n. The key names (`settings.` prefix,
   enum values under their key), the `L10n` names, and no labels for command
   Args stand as proposed.
-- **Fixed after the PR opened:** the benchmark module, `examples/zp/bench`,
+- **Fixed after the PR opened:** the benchmark module, `examples/backend/bench`,
   imports the backend example's settings, so it needs i18n in its go.mod too. CI's
   benchmark step caught it.
 - **Reviewed:** Gemini 3.8 Flash (High), about 80k tokens, plus about
@@ -353,7 +353,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 
 ## 2026-11-10: M9.1 benchmarks against viper; M10 dropped
 
-- **Landed:** `examples/zp/bench`, a module of its own so viper never
+- **Landed:** `examples/backend/bench`, a module of its own so viper never
   becomes a dependency, compares cfgx with viper on the same inputs. The
   README has the numbers, measured on a 2015 laptop:
   - The example's `serve` (39 keys) loads in 0.31 ms with cfgx, 0.56 ms with viper.
@@ -606,10 +606,10 @@ write was refused either way, so nothing failed. *What catches it now:*
 ## 2026-11-10: M6.7 checked in VS Code; M6 done
 
 - **Checked by you:** VS Code's YAML extension (yaml-language-server) reads
-  `examples/zp/config.schema.json` through a `$schema` modeline. It shows
+  `examples/backend/config.schema.json` through a `$schema` modeline. It shows
   the schema's title and each key's description, and flags
   `database.port: 70000` with "Value is above the maximum of 65535".
-- **M6 is done.** `examples/zp` ships every generated file, and the
+- **M6 is done.** `examples/backend` ships every generated file, and the
   examples test, run in CI, fails on any stale one: the milestone's exit
   criterion.
 - **Next:** M7, settings that change at runtime, kept in the built-in
@@ -628,7 +628,7 @@ write was refused either way, so nothing failed. *What catches it now:*
     prints values.
   - `print` and `explain` work on an incomplete configuration. `validate`
     checks everything a command would.
-  - `examples/zp` has it.
+  - `examples/backend` has it.
 - **Reviewed:** Gemini 3.8 Flash (High), about 218k tokens
   ([review 0024](reviews/0024-gemini-m6.4-review.md)). 3 of 5 findings
   fixed, including `RelevantIf` conditions missing from one command's
@@ -639,7 +639,7 @@ write was refused either way, so nothing failed. *What catches it now:*
   - `print` is YAML by config file path.
 - **Next:** M6 is done except **M6.7, which needs you** (see below). Then M7,
   the store.
-- **Waiting on you:** M6.7, a manual check. Open `examples/zp/config.yaml`
+- **Waiting on you:** M6.7, a manual check. Open `examples/backend/config.yaml`
   in VS Code with the YAML extension (yaml-language-server), add
   `# yaml-language-server: $schema=./config.schema.json` at the top, and
   check that keys autocomplete and that a wrong value, such as
@@ -669,7 +669,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Landed:** `cfgx gen -check` writes nothing and fails, naming every
   stale or missing generated file. `cfgxtest.AssertGenerated(t)` reruns the
   package's own `go:generate` line with `-check`, so an app's `go test`
-  catches stale code. `examples/zp` uses it.
+  catches stale code. `examples/backend` uses it.
 - **Reviewed:** Gemini 3.8 Flash (Medium), about 80k tokens
   ([review 0022](reviews/0022-gemini-m6.2-review.md)). 3 of 4 findings
   fixed, all in how `go:generate` lines are parsed.
@@ -709,7 +709,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Landed:** `settings.LoadMigrate(ctx, cfgx.WithEnv(env),
   cfgx.WithArgs("--steps", "3", "extra"))` loads a command's configuration
   without cobra. `WithArgs` is parsed like the command's own flags, `Args()`
-  returns `["extra"]`, and `WithFile` acts as `--config`. `examples/zp` tests
+  returns `["extra"]`, and `WithFile` acts as `--config`. `examples/backend` tests
   it.
 - **Reviewed:** Gemini 3.8 Flash (Medium), about 79k tokens
   ([review 0020](reviews/0020-gemini-m6.6-review.md)). No findings. A
@@ -728,7 +728,7 @@ write was refused either way, so nothing failed. *What catches it now:*
   - It holds every default, changed by plain fields such as
     `v.SMTP.Host = "localhost"`.
   - It reads no config file, env var, flag or key file.
-  - `examples/zp` has the library test from interface §5.4.
+  - `examples/backend` has the library test from interface §5.4.
 - **Reviewed:** Gemini 3.8 Flash (Medium), about 207k tokens
   ([review 0019](reviews/0019-gemini-m6.5-review.md)). No findings. I added
   a check for a case I found myself.
@@ -740,10 +740,10 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Next:** M6.6 (`LoadX` without cobra), then M6.1–M6.4.
 - **Waiting on you:** nothing.
 
-## 2026-11-09: M5.8 examples/zp; M5 done
+## 2026-11-09: M5.8 examples/backend; M5 done
 
 - **Landed:**
-  - `examples/zp`: the schema from interface §3.1, without the store and
+  - `examples/backend`: the schema from interface §3.1, without the store and
     mutable keys (M7.9). Stub `mailer`, `server` and `db` packages take
     the generated interfaces.
   - Compile-failure tests show that `*settings.Migrate` can't be passed to
@@ -784,7 +784,7 @@ write was refused either way, so nothing failed. *What catches it now:*
   go.
 - **Pending:** M4's milestone review on Argon High, together with the
   second review of M3, once Argon's quota resets (about 2026-11-14).
-- **Next:** M5.8 (`examples/zp`, which needed M4), then M6, the developer
+- **Next:** M5.8 (`examples/backend`, which needed M4), then M6, the developer
   surface.
 - **Waiting on you:** the same naming veto as M4.9 (`dsl.FromFlag`/
   `FromEnv`/`FromFile`), plus `dsl.CompleteFunc`.

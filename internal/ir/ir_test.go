@@ -10,8 +10,8 @@ import (
 func TestRoundTrip(t *testing.T) {
 	def := "localhost"
 	in := &App{
-		Version: Version, Name: "zp", Desc: "ZaynPay backend", EnvPrefix: "ZP",
-		ConfigFile: "config", SearchPaths: []string{".", "$HOME/.zp"}, Formats: []string{"yaml"},
+		Version: Version, Name: "shop", Desc: "Shop backend", EnvPrefix: "SHOP",
+		ConfigFile: "config", SearchPaths: []string{".", "$HOME/.shop"}, Formats: []string{"yaml"},
 		Global: []string{"database"}, GlobalOrphans: []Ref{{Name: "log", Pos: Pos{"schema.go", 2}}},
 		Groups: []Group{{
 			Name: "database", Desc: "Database connection", Pos: Pos{"schema.go", 3},

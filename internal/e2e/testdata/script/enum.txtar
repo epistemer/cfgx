@@ -1,5 +1,5 @@
 # M4.2: Enum keys. The getter returns the values' own type, inferred from them:
-# zp's models.ZpTaskExecutionMode (a named string), a Stringer int, a pointer
+# A sqlc-shaped models.TaskExecutionMode (a named string), a Stringer int, a pointer
 # MarshalText, time.Month, plain strings, a type whose package name is one
 # the generated file already uses (keys), and a second package named models
 # whose path ends in models2, so its import needs an explicit name.
@@ -73,7 +73,7 @@ func main() {
 				return nil
 			}
 			// The getters return the values' own types.
-			var mode models.ZpTaskExecutionMode = r.SchedulerExecmode()
+			var mode models.TaskExecutionMode = r.SchedulerExecmode()
 			var level models.Level = r.LogLevel()
 			var color keys.Color = r.PaintColor()
 			fmt.Printf("mode=%s level=%s format=%s month=%s ssl=%s color=%s timeout=%s size=%s\n",
@@ -89,12 +89,12 @@ package models
 
 import "errors"
 
-// ZpTaskExecutionMode is shaped like zp's, which sqlc generates.
-type ZpTaskExecutionMode string
+// TaskExecutionMode is shaped like the types sqlc generates.
+type TaskExecutionMode string
 
 const (
-	ZpTaskExecutionModeSequential ZpTaskExecutionMode = "sequential"
-	ZpTaskExecutionModeParallel   ZpTaskExecutionMode = "parallel"
+	TaskExecutionModeSequential TaskExecutionMode = "sequential"
+	TaskExecutionModeParallel   TaskExecutionMode = "parallel"
 )
 
 // Level is a Stringer: its text is String().
@@ -168,9 +168,9 @@ import (
 
 var Scheduler = dsl.Group("scheduler", "Task scheduler",
 	dsl.Enum("execmode", "Task execution mode",
-		models.ZpTaskExecutionModeSequential,
-		models.ZpTaskExecutionModeParallel,
-	).Default(models.ZpTaskExecutionModeSequential),
+		models.TaskExecutionModeSequential,
+		models.TaskExecutionModeParallel,
+	).Default(models.TaskExecutionModeSequential),
 	dsl.Duration("timeout", "Task timeout").Default(time.Second),
 )
 
@@ -192,5 +192,5 @@ var Paint = dsl.Group("paint", "Paint",
 var App = dsl.App("app", "Test app", Scheduler, Log, DB, Paint).ConfigFile("app", ".")
 
 var Run = dsl.Command("Run").Uses(Scheduler, Log, DB, Paint).Args(
-	dsl.Enum("pick", "Pick a mode", models.ZpTaskExecutionModeSequential, models.ZpTaskExecutionModeParallel),
+	dsl.Enum("pick", "Pick a mode", models.TaskExecutionModeSequential, models.TaskExecutionModeParallel),
 )

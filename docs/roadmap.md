@@ -250,9 +250,9 @@ check.
 | ☑ | M5.5 | Command `Args`: flag-only keys with getters on the command type; collision checks, including with the methods reserved on command types (`Args` from A12; `Store`, `Update`, `Close`, `OnChange`, `Snapshot` from M7), which `GoName` (M4.9) and `Computed` (M5.6) must also respect | S | `Migrate.Down()` and `Migrate.Steps()` work |
 | ☑ | M5.6 | `Computed` (A8): stub pass through `go/packages`' in-memory overlay, type-check, then emit; the receiver naming rule; any signature without parameters; promotion only to commands that use the whole group | M | `DSN()` and a `(T, error)` method appear in their interfaces; `/v2` and aliased imports render correctly; each error case has a test |
 | ☑ | M5.7 | The full list of generate-time checks ([implementation.md §2.4](implementation.md)) | M | One bad schema per check in `testdata`, asserting the message and the schema line |
-| ☑ | M5.8 | `examples/zp` (needs M4): the schema from interface.md §3.1 without the store and mutable keys, which M7.9 adds; stub `mailer`, `server` and database packages that consume the interfaces. Note: §3.1's key `emailfrom` derives `AuthEmailfrom()`, not §5.1's `AuthEmailFrom()`; the example needs `email_from` or a key `.GoName` (M4.9) | M | It builds. Compile-failure tests prove `*settings.Migrate` can't be passed to `mailer.New` and `*settings.TestEmail` has no `AuthJWTPrivate()`. |
+| ☑ | M5.8 | `examples/backend` (needs M4): the schema from interface.md §3.1 without the store and mutable keys, which M7.9 adds; stub `mailer`, `server` and database packages that consume the interfaces. Note: §3.1's key `emailfrom` derives `AuthEmailfrom()`, not §5.1's `AuthEmailFrom()`; the example needs `email_from` or a key `.GoName` (M4.9) | M | It builds. Compile-failure tests prove `*settings.Migrate` can't be passed to `mailer.New` and `*settings.TestEmail` has no `AuthJWTPrivate()`. |
 
-**Exit:** `examples/zp` generates and builds, and the scoping compile-failure
+**Exit:** `examples/backend` generates and builds, and the scoping compile-failure
 test passes.
 
 ---
@@ -269,10 +269,10 @@ binary can explain its own configuration.
 | ☑ | M6.3 | `cfgx diff old.lock new.lock`, which classifies changes. **Breaking:** key removed, type changed, enum value removed, key newly required. **Behaviour change:** default changed. **Safe:** optional key added, description changed. | M | A table test for each class |
 | ☑ | M6.4 | The `config` subcommand: `init`, `print`, `explain`, `validate`, `schema`, `env`. Scope as decided in A3 and A9: the whole app by default, or one command's keys by its command-line name (found through `cmd.Annotations`); default, file, env and store values only; command-only `Args` never checked. | L | testscript for each subcommand, with and without a command argument, including a nested command; secrets masked everywhere |
 | ☑ | M6.5 | Test helpers: `Values`, `All`, `Test(edit)`, with no I/O (A6) | S | A library test from interface.md §5.4 compiles and passes with no key files on disk |
-| ☑ | M6.6 | Loading without cobra: `LoadX(ctx, opts...)` with `cfgx.WithArgs`, `WithEnv(map)`, `WithFile(path)`; `Args()` then returns the non-flag arguments from `WithArgs` (A12) | M | Unit tests in `examples/zp` use it without cobra |
+| ☑ | M6.6 | Loading without cobra: `LoadX(ctx, opts...)` with `cfgx.WithArgs`, `WithEnv(map)`, `WithFile(path)`; `Args()` then returns the non-flag arguments from `WithArgs` (A12) | M | Unit tests in `examples/backend` use it without cobra |
 | ☑ | M6.7 | Manual check that yaml-language-server in VS Code autocompletes and validates `config.yaml` from the generated schema | S | Noted in the PR, with a screenshot |
 
-**Exit:** `examples/zp` ships every generated file, and `gen --check` runs in
+**Exit:** `examples/backend` ships every generated file, and `gen --check` runs in
 CI for the examples.
 
 ---
@@ -320,10 +320,10 @@ hand (problem 3).
 
 | ✓ | ID | Item | Size | Done when |
 |---|----|------|------|-----------|
-| ☑ | M9.1 | Benchmarks: `examples/zp` startup compared with an equivalent viper setup; load time for 100 keys; cold and warm generate time | M | The numbers are in the README as measured, whatever they show |
+| ☑ | M9.1 | Benchmarks: `examples/backend` startup compared with an equivalent viper setup; load time for 100 keys; cold and warm generate time | M | The numbers are in the README as measured, whatever they show |
 | ☑ | M9.2 | Short fuzzing runs in CI; the leak suite is required | S | CI job green |
 | ☑ | M9.3 | API review of every exported identifier in `cfgx`, `dsl` and `store`. `engine` is documented as "for generated code; no compatibility promise". | M | Review checklist merged |
-| ☑ | M9.4 | Docs: README quickstart (`cfgx init` → add a key → `go generate`), godoc examples, `examples/zp/docs/CONFIG.md` as the showcase | M | A newcomer can follow the quickstart with no other help |
+| ☑ | M9.4 | Docs: README quickstart (`cfgx init` → add a key → `go generate`), godoc examples, `examples/backend/docs/CONFIG.md` as the showcase | M | A newcomer can follow the quickstart with no other help |
 | ☑ | M9.5 | Release: CHANGELOG, then tag `v0.1.0` | S | Tag pushed; `go install github.com/epistemer/cfgx/cmd/cfgx@v0.1.0` works |
 
 ---
@@ -337,8 +337,8 @@ This milestone comes after v0.1.0. (M10 was the port of an app, dropped on
 
 | ✓ | ID | Item | Size | Done when |
 |---|----|------|------|-----------|
-| ☑ | M11.1 | `App.Labels()`. The IR's `i18n` flag becomes `labels` (IR version 19). `cfgx gen` writes `zz_<package>.labels.json` next to the generated code, and `-check` covers it. `App.I18n()` keeps working, unreleased, and still writes the Go file, so `examples/zp` keeps building | M | A golden file for the labels file from the schema `TestI18nGolden` uses; a test that its records are the ones `RenderI18n` prints, in the same order; an e2e script where `-check` fails on a stale labels file; the file passes the driver's `labels/v1` schema, copied into testdata |
-| ☑ | M11.2 | `examples/zp` gets `zz_settings_i18n.go` from the driver and i18n's `labels` generator. Then remove `App.I18n()`, `RenderI18n` and the stub, and rewrite interface §3.7, §5.5 and §9, implementation §2.5, the README and the CHANGELOG | M | Before the old path is deleted, a test shows the driver's file has the same declarations as cfgx's; `examples/zp`'s `i18n_test.go` still passes; no Go file outside `examples/` mentions `epistemer/i18n` |
+| ☑ | M11.1 | `App.Labels()`. The IR's `i18n` flag becomes `labels` (IR version 19). `cfgx gen` writes `zz_<package>.labels.json` next to the generated code, and `-check` covers it. `App.I18n()` keeps working, unreleased, and still writes the Go file, so `examples/backend` keeps building | M | A golden file for the labels file from the schema `TestI18nGolden` uses; a test that its records are the ones `RenderI18n` prints, in the same order; an e2e script where `-check` fails on a stale labels file; the file passes the driver's `labels/v1` schema, copied into testdata |
+| ☑ | M11.2 | `examples/backend` gets `zz_settings_i18n.go` from the driver and i18n's `labels` generator. Then remove `App.I18n()`, `RenderI18n` and the stub, and rewrite interface §3.7, §5.5 and §9, implementation §2.5, the README and the CHANGELOG | M | Before the old path is deleted, a test shows the driver's file has the same declarations as cfgx's; `examples/backend`'s `i18n_test.go` still passes; no Go file outside `examples/` mentions `epistemer/i18n` |
 | ✓ | M11.3 | Release `v0.2.0` | S | Tag pushed; the CHANGELOG lists `App.Labels()` and says `App.I18n()` was never released |
 
 **Needs:** the item numbers of the driver are in its

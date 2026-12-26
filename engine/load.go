@@ -36,7 +36,7 @@ const (
 // position, an env var or a flag.
 type Origin struct {
 	Layer Layer
-	Where string // "config.yaml:3:9", "ZP_DATABASE_PORT", "--database-port"; "" for the default
+	Where string // "config.yaml:3:9", "SHOP_DATABASE_PORT", "--database-port"; "" for the default
 }
 
 func (o Origin) String() string {

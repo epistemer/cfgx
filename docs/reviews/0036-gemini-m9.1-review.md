@@ -5,7 +5,7 @@
 | Date | 2026-11-10 |
 | Roadmap item | M9.1, cross-model review before merge |
 | Reviewer | Gemini 3.8 Flash (Medium), through agy's `adversarial_review` (session `e349c3ea-79d7-4a9f-bbdb-0de3554f1041`), about 255k tokens, on the diff without the generated code |
-| Scope | The bench module (`examples/zp/bench`), its README, the README's numbers, the CI step |
+| Scope | The bench module (`examples/backend/bench`), its README, the README's numbers, the CI step |
 | Result | 10 findings: 6 accepted and fixed, 4 rejected. The fixes changed viper's numbers by less than 10%; the ratios hold. |
 
 | ID | Severity | Finding | Resolution |

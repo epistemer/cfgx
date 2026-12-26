@@ -102,8 +102,8 @@ fall behind the code.
 
 ## A larger schema
 
-[examples/zp](examples/zp) is a backend with three commands. Its generated
-[docs/CONFIG.md](examples/zp/docs/CONFIG.md) shows what the docs look like.
+[examples/backend](examples/backend) is a backend with three commands. Its generated
+[docs/CONFIG.md](examples/backend/docs/CONFIG.md) shows what the docs look like.
 An excerpt of its schema:
 
 ```go
@@ -207,7 +207,7 @@ group, key and enum value as data, and
 [epistemer/i18n](https://github.com/epistemer/i18n) with i18n's generator:
 `settings.L10nRateLimit`, or `settings.L10n(k.Key).T(ctx)` for each key
 `Store().Keys()` lists. The labels' English text is the schema's
-descriptions. `examples/zp` shows the `genx.yaml`.
+descriptions. `examples/backend` shows the `genx.yaml`.
 
 ## Testing
 
@@ -225,7 +225,7 @@ loads a command's configuration without cobra.
 ## Performance
 
 Measured against viper on the same inputs, on a 2015 laptop (Intel Core
-i5-5300U) with Go 1.27.3. [examples/zp/bench](examples/zp/bench) has the code,
+i5-5300U) with Go 1.27.3. [examples/backend/bench](examples/backend/bench) has the code,
 what each benchmark does, and how to run them.
 
 | | cfgx | viper |
@@ -247,7 +247,7 @@ app takes (18 s).
 - [docs/implementation.md](docs/implementation.md) is how it's built, and
   [docs/adr](docs/adr) has the decisions.
 - [examples/mini](examples/mini) is the smallest app;
-  [examples/zp](examples/zp) is a fuller one.
+  [examples/backend](examples/backend) is a fuller one.
 
 ## License
 
