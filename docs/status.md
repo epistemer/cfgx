@@ -4,6 +4,14 @@ Newest first. Every working session adds an entry: what landed, the decisions
 taken for you, what's next, and what's waiting on you. The terms are in
 [ownership.md](ownership.md).
 
+## 2026-12-26: a getter for each group, with short names (A22); design only
+
+- **Locked by you:** `s.Scheduler().Workers()` beside `s.SchedulerWorkers()`,
+  so a package that names its own settings gets the group as it is.
+- **Not built.** It comes last, as item 10 of the roadmap's backlog, which
+  lists what the lock leaves to the build. Nothing waits for it.
+- **Waiting on you:** nothing.
+
 ## 2026-12-22: no Arabic written in the repository
 
 - **Asked by you:** no Arabic letter in the code, and the English written

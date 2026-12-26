@@ -428,6 +428,22 @@ FN-25. [ADR 0012](adr/0012-sealed-fields.md), interface A20.
    `//go:generate go tool genx` in `main`, so the four manual steps of
    genx's quickstart disappear. It waits for neozp to settle what a new app
    needs; genx's own `genx init` (its backlog item 5) may cover it instead.
+10. **A getter for each group, with short names** (A22, locked 2026-12-26):
+    `s.Scheduler().Workers()` beside `s.SchedulerWorkers()`. Additive. It isn't
+    urgent: nothing waits for it. What the lock leaves to the build:
+    - the name of the type that such a getter returns, since `Scheduler` is the
+      interface with the long names;
+    - a nested group: the lock is on the first level, and
+      `s.Scheduler().Retry().Max()` is the natural reading of the rest;
+    - a group whose getter would have a name that is taken, by a key's getter, a
+      computed method or a reserved method (`Store`, `Close`): a schema that
+      generates today must go on generating, or the change isn't additive;
+    - which commands have it: a group that a command loads in part, through tags
+      (A5), and computed methods;
+    - a mutable key read through its group answers with its value of now, as the
+      long getter does.
+
+    Then the skill, a cross-model review and a minor release.
 
 **Parking lot** (each needs an amendment before it can be scheduled):
 - offline `config history | set | reset` for an app that isn't running
