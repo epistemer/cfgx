@@ -51,8 +51,8 @@ On the ordered kinds (Int, Int64, Uint, Float, Duration, ByteSize):
 | Call | Effect |
 |---|---|
 | `dsl.App(name, desc, groups...)` | Exactly one per schema. The env prefix defaults to the upper-cased name |
-| `.EnvPrefix("ZP")`, `.Initialisms("OTP", ...)` | Naming |
-| `.ConfigFile("config", ".", "$HOME/.zp", "/etc/zp")` | Searches for `config.yaml`, `.yml` or `.json`; the first directory with a match wins. `--config` or `ZP_CONFIG` names a file, which must then exist |
+| `.EnvPrefix("SHOP")`, `.Initialisms("OTP", ...)` | Naming |
+| `.ConfigFile("config", ".", "$HOME/.shop", "/etc/shop")` | Searches for `config.yaml`, `.yml` or `.json`; the first directory with a match wins. `--config` or `SHOP_CONFIG` names a file, which must then exist |
 | `.Formats(dsl.YAML)` | Restricts the file formats |
 | `.Global(groups...)` | Every command gets these keys, as persistent flags |
 | `.Store(pathKey)` | The bbolt file for Mutable keys; pathKey must be a static `Path` key |

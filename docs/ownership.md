@@ -39,9 +39,8 @@ Since 2026-11-08, only two things:
    gets back, beyond a clarification of the locked interface: a new or changed
    DSL construct, generated API or behaviour an application can see, and any
    change to decisions D1–D11. Claude brings a recommendation.
-2. **Anything Claude lacks permission for.** Work outside this repository (such as zp
-   and its staging and production), your accounts, GitHub settings, tokens and paid services,
-   speaking for you to other people, and operations the safety checks block,
+2. **Anything Claude lacks permission for.** Work outside this repository, your
+   accounts, GitHub settings, tokens and paid services, speaking for you to other people, and operations the safety checks block,
    such as deleting branches or rewriting history.
 
 ## How you follow along

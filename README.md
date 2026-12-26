@@ -124,9 +124,9 @@ var SMTP = dsl.Group("smtp", "Outgoing mail",
 	dsl.Secret("password", "SMTP password"),
 ).Tags(Mailer)
 
-var App = dsl.App("zp", "ZaynPay backend", Log, DB, SMTP, Auth, Server, Scheduler, Storage).
-	EnvPrefix("ZP").
-	ConfigFile("config", ".", "$HOME/.zp", "/etc/zp").
+var App = dsl.App("shop", "Shop backend", Log, DB, SMTP, Auth, Server, Scheduler, Storage).
+	EnvPrefix("SHOP").
+	ConfigFile("config", ".", "$HOME/.shop", "/etc/shop").
 	Global(Log)
 
 var (
@@ -230,11 +230,11 @@ what each benchmark does, and how to run them.
 
 | | cfgx | viper |
 |---|---|---|
-| Load zp's `serve` configuration, 39 keys | 0.31 ms, 869 allocs | 0.56 ms, 1145 allocs |
+| Load the backend example's `serve` configuration, 39 keys | 0.31 ms, 869 allocs | 0.56 ms, 1145 allocs |
 | Load 100 keys | 0.46 ms, 1701 allocs | 1.85 ms, 2606 allocs |
 
-`go generate` (`cfgx gen`) on zp's schema takes 1.4 s with a warm Go build
-cache. With a cold cache it takes 20 s, about what a cold `go build` of the
+`go generate` (`cfgx gen`) on that example's schema takes 1.4 s with a warm
+Go build cache. With a cold cache it takes 20 s, about what a cold `go build` of the
 app takes (18 s).
 
 ## Documentation

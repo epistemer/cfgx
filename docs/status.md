@@ -74,8 +74,8 @@ write was refused either way, so nothing failed. *What catches it now:*
 
 ## 2026-12-11: M15, sealed fields (`seal`)
 
-- **Asked by you:** neozp#31, for ZaynPay's prepaid codes (FN-25): seal a
-  field to its row under a key from configuration, with rotation.
+- **Asked by you:** neozp#31: seal a field to its row under a key from
+  configuration, with rotation.
 - **Decided for you:** [ADR 0012](adr/0012-sealed-fields.md), interface A20,
   under neozp D19 (an additive change is the package's call). A nested module
   `cfgx/seal`; AES-256-GCM with a per-field key from HKDF; the field, row and
@@ -268,8 +268,8 @@ write was refused either way, so nothing failed. *What catches it now:*
   - The IR version is now 18, so every `cfgx.lock.json` changes one line.
   - Dropping `.I18n()` turns the file into a stub and prints a warning:
     deleting it would fail `go generate`, which had already listed it. Found
-    by trying it on the zp example.
-- **Asked by you:** generated locales, following zp's `gen` conventions with
+    by trying it on the backend example.
+- **Asked by you:** generated locales, with
   epistemer/i18n. A global note in `~/.claude/CLAUDE.md` now says every
   neozp code generator emits its locales.
 - **Decided by you:** merge A13 as designed. I proposed it opt-in, because
@@ -278,7 +278,7 @@ write was refused either way, so nothing failed. *What catches it now:*
   enum values under their key), the `L10n` names, and no labels for command
   Args stand as proposed.
 - **Fixed after the PR opened:** the benchmark module, `examples/zp/bench`,
-  imports the zp example's settings, so it needs i18n in its go.mod too. CI's
+  imports the backend example's settings, so it needs i18n in its go.mod too. CI's
   benchmark step caught it.
 - **Reviewed:** Gemini 3.8 Flash (High), about 80k tokens, plus about
   55k for a first run that headless mode denied its tools
@@ -318,7 +318,7 @@ write was refused either way, so nothing failed. *What catches it now:*
   - Godoc examples: `Secret`, `Secret.Equal` and `Errors` in cfgx, which
     run and check their output; a whole schema, `RelevantIf` and `Enum`
     in dsl; an HTTP admin endpoint in store.
-  - The zp example's README no longer promises store keys "in M7.9"; it
+  - The backend example's README no longer promises store keys "in M7.9"; it
     points to the end-to-end script that has them.
 - **Reviewed:** Gemini 3.8 Flash (Medium), about 331k tokens
   ([review 0038](reviews/0038-gemini-m9.4-review.md)). 10 of 11 findings
@@ -356,16 +356,16 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Landed:** `examples/zp/bench`, a module of its own so viper never
   becomes a dependency, compares cfgx with viper on the same inputs. The
   README has the numbers, measured on a 2015 laptop:
-  - zp's `serve` (39 keys) loads in 0.31 ms with cfgx, 0.56 ms with viper.
+  - The example's `serve` (39 keys) loads in 0.31 ms with cfgx, 0.56 ms with viper.
   - 100 keys load in 0.46 ms with cfgx, 1.85 ms with viper.
-  - `cfgx gen` on zp takes 1.4 s with a warm build cache and 20 s with a
+  - `cfgx gen` on it takes 1.4 s with a warm build cache and 20 s with a
     cold one, about what a cold `go build` of the app takes.
   - CI runs each benchmark once (the cold one excepted) and checks the
     generated code is current.
 - **Found on the way:** a schema that builds its keys in `init` generates
   an app with no keys, since `init` runs after `App`'s initializer. The
   bench README says so; M9.4's docs will too.
-- **Roadmap:** M10 (the zp port) is gone, at your request. The ownership
+- **Roadmap:** M10 (the port of an app) is gone, at your request. The ownership
   terms now say v1.0.0 is your call.
 - **Reviewed:** Gemini 3.8 Flash (Medium), about 255k tokens
   ([review 0036](reviews/0036-gemini-m9.1-review.md)). 6 of 10 findings
@@ -439,7 +439,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 ## 2026-11-10: M7.8 explain and read-only opens
 
 - **Landed:** `config explain` shows a stored value as
-  `store (2026-11-02, admin@zp: "PCI review"), hides env ZP_X`. For a
+  `store (2026-11-02, admin@shop: "PCI review"), hides env SHOP_X`. For a
   stored value that was ignored, it shows the source that applied, then
   why. `print`, `explain` and `validate` open the store read-only:
   - a missing file is never created
@@ -608,8 +608,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Checked by you:** VS Code's YAML extension (yaml-language-server) reads
   `examples/zp/config.schema.json` through a `$schema` modeline. It shows
   the schema's title and each key's description, and flags
-  `database.port: 70000` with "Value is above the maximum of 65535"
-  ([screenshot](images/m6.7-vscode-schema.png)).
+  `database.port: 70000` with "Value is above the maximum of 65535".
 - **M6 is done.** `examples/zp` ships every generated file, and the
   examples test, run in CI, fails on any stale one: the milestone's exit
   criterion.
@@ -622,7 +621,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Landed:** `settings.ConfigCommand()` adds `config init`, `print`,
   `explain`, `validate`, `schema` and `env`.
   - Each covers the whole app, or one command's keys by its command line,
-    nested commands included: `zp config validate db migrate`.
+    nested commands included: `shop config validate db migrate`.
   - Values come from defaults, the file and env only, never a command's
     flags.
   - Secrets are masked and URL passwords redacted everywhere; `env` never
@@ -674,7 +673,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Reviewed:** Gemini 3.8 Flash (Medium), about 80k tokens
   ([review 0022](reviews/0022-gemini-m6.2-review.md)). 3 of 4 findings
   fixed, all in how `go:generate` lines are parsed.
-- **Also:** M6.5's zp test assumed `/` in a cleaned path and failed on
+- **Also:** M6.5's example test assumed `/` in a cleaned path and failed on
   Windows CI. The test is fixed; cfgx's behaviour was right.
 - **Next:** M6.3 (`cfgx diff`), M6.4 (`config` subcommand).
 - **Waiting on you:** nothing.
@@ -941,8 +940,8 @@ write was refused either way, so nothing failed. *What catches it now:*
 
 - **Landed:**
   - `dsl.Enum(name, desc, values...)`: the getter returns the values' own
-    type, such as zp's `models.ZpTaskExecutionMode`, so `.Default` takes only
-    that type. The e2e script uses a type shaped exactly like zp's.
+    type, such as `models.TaskExecutionMode`, so `.Default` takes only
+    that type. The e2e script uses a type shaped like the ones sqlc writes.
   - Files, env vars and flags name values by their text. A wrong value is a
     problem listing the values, with "did you mean" for a near miss such as
     `Parallel`. `--help` lists the values.
@@ -1069,7 +1068,7 @@ write was refused either way, so nothing failed. *What catches it now:*
   - `RelevantIf` decides what loads. A key whose condition isn't set keeps its
     default, isn't parsed or checked, and warns if it was set to a value.
   - Rule problems follow interface §8:
-    `auth: token and keys are mutually exclusive (token: env ZP_AUTH_TOKEN,
+    `auth: token and keys are mutually exclusive (token: env SHOP_AUTH_TOKEN,
     keys: app.yaml:2:9)`.
   - The PR merges itself once CI passes.
 - **Reviewed:** Gemini 3.8 Flash (High) on the non-test diff (about 90k tokens;
@@ -1129,7 +1128,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Landed:** M3 through a PR. Config files are the lowest explicit layer
   (default < file < env < flag), found as A11 describes, in YAML or JSON
   through one parser. Every problem is reported at once with where it came
-  from, in interface §8's format. Unknown keys in the file and unknown `ZP_*`
+  from, in interface §8's format. Unknown keys in the file and unknown `SHOP_*`
   env vars are warnings with "did you mean". Warnings go through `slog`, and
   `cfgx.WithLogger` takes them. `Required` is checked only for the running
   command's keys, and `Global` groups become persistent flags.
@@ -1137,7 +1136,7 @@ write was refused either way, so nothing failed. *What catches it now:*
 - **Reviewed:** Claude reviewed Gemini's parser (M3.1) and suggestion package
   (M3.3) and took both as written. Gemini reviewed Claude's code and found 8
   problems; 5 led to fixes ([review 0004](reviews/0004-gemini-m3-review.md)).
-  The biggest: an empty `--config` let `ZP_CONFIG` win over a flag, and the
+  The biggest: an empty `--config` let `SHOP_CONFIG` win over a flag, and the
   "required" message could have quoted a secret.
 - **Decided for you:** the details in implementation.md §3.4, "[decided, M3]".
   Among them: an app without `ConfigFile` has no `--config` flag; a null value

@@ -199,8 +199,8 @@ reported at once with where it came from, and per-command loading is complete.
 | ✓ | ID | Item | Size | Done when |
 |---|----|------|------|-----------|
 | ☑ | M3.1 | `internal/node`: the tree type and a builder on `go.yaml.in/yaml/v4` (ADR 0005) for YAML and JSON; positions; duplicate keys checked by the walker; anchors, aliases and merge keys rejected; surrogate-pair escapes rewritten for `.json`; empty files as empty maps; `App.Formats` | M | Parser tests, including JSON read by the YAML path and JSON with surrogate pairs |
-| ☑ | M3.2 | File discovery (A11): `--config` (a persistent flag added by `BindRoot`) and `ZP_CONFIG` must exist; the `App.ConfigFile` search paths expand `$VAR`s and skip unset ones; `.yaml`, `.yml`, `.json` in order, and two matches is an error; nothing found is fine; an invalid file is an error | S | testscript for each route and each error |
-| ☑ | M3.3 | The file layer: key matching; unknown keys with "did you mean" (`internal/suggest`); a scan of the environment for unknown `ZP_*` names, case-insensitive on Windows; an env var that is present but empty provides the empty value | M | Typos in a file and in env produce warnings with suggestions; an empty env var clears a file value |
+| ☑ | M3.2 | File discovery (A11): `--config` (a persistent flag added by `BindRoot`) and `SHOP_CONFIG` must exist; the `App.ConfigFile` search paths expand `$VAR`s and skip unset ones; `.yaml`, `.yml`, `.json` in order, and two matches is an error; nothing found is fine; an invalid file is an error | S | testscript for each route and each error |
+| ☑ | M3.3 | The file layer: key matching; unknown keys with "did you mean" (`internal/suggest`); a scan of the environment for unknown `SHOP_*` names, case-insensitive on Windows; an env var that is present but empty provides the empty value | M | Typos in a file and in env produce warnings with suggestions; an empty env var clears a file value |
 | ☑ | M3.4 | Provenance per key, as the list of every layer that provided a value. `Problem{Key, Message, Source}`. `Errors` formatted exactly as in [interface.md §8](interface.md): sorted, counted, everything at once, never containing a secret's value. | M | Snapshot tests of the error output |
 | ☑ | M3.5 | Warning output through `*slog.Logger` (A2): by default a small cfgx handler printing `warning: <message>` lines on `cmd.ErrOrStderr()`; `BindRoot(root, cfgx.WithLogger(l))` replaces it, found at run time through a registry keyed by the root command | S | Warnings match interface.md §8 exactly; a custom logger receives them |
 | ☑ | M3.6 | `Required`, checked only for the command's own keys. `Global` groups bound as persistent flags. | M | `migrate` succeeds while a key only `serve` needs is missing |
@@ -220,7 +220,7 @@ alias, deprecated) and M7 (mutable, epoch). Reloadable is after v0.1.0.
 | ✓ | ID | Item | Size | Done when |
 |---|----|------|------|-----------|
 | ☑ | M4.1 | `Int64`, `Uint`, `Float`, `Duration` (a unit is required), `ByteSize`. Each kind also extends the generator's zero-default test (`nonZeroDefault`, M5.3), so a `0s` default is allowed in exclusive rules | M | Golden + e2e tests; fuzzers for Duration and ByteSize |
-| ☑ | M4.2 | `Enum`: the Go type inferred from the values, canonical text, named types and `TextMarshaler`, defaults checked at generate time, "did you mean" | M | zp's `models.ZpTaskExecutionMode` case works end to end |
+| ☑ | M4.2 | `Enum`: the Go type inferred from the values, canonical text, named types and `TextMarshaler`, defaults checked at generate time, "did you mean" | M | The `models.TaskExecutionMode` case works end to end |
 | ☑ | M4.3 | The `cfgx.Secret` runtime type from ADR 0006: masking, `Reveal`, `Bytes`, `IsSet`, `Equal` on SHA-256 digests, `NewSecret`, no unmarshalers. Moves the S5 leak suite into package `cfgx` and deletes `spikes/s5-secret`; until then the suite runs only inside that module, not in CI. | M | The leak suite passes in CI |
 | ☑ | M4.4 | `Secret` and `SecretFile` kinds (A10): no flag by default; `_FILE` env with one trailing newline trimmed (`\n` or `\r\n`), and an error if both are set; regular files only, with size limits; read eagerly, only for the command's relevant keys. CRLF fixtures are written by the test or stored as `*.raw`, which Git never normalizes | M | testscript for env, `_FILE`, both set, file, missing file, FIFO and oversized file, and TLS off with no key file on disk (`RelevantIf` skips the read; moved here from M5.3, which had no file kinds) |
 | ☑ | M4.5 | `Path`, `File`, `URL`, `Location`. Relative paths from a config file resolve against its directory for `Path`, `SecretFile` and `File` (A11); `.Default` takes the text form (A6). | M | Golden + e2e tests |
@@ -332,7 +332,7 @@ hand (problem 3).
 
 **Goal:** cfgx publishes its labels as a `labels/v1` file and stops writing Go
 for another package ([ADR 0008](adr/0008-labels-as-data.md), amendment A14).
-This milestone comes after v0.1.0. (M10 was the zp port, dropped on
+This milestone comes after v0.1.0. (M10 was the port of an app, dropped on
 2026-11-10; its number isn't reused.)
 
 | ✓ | ID | Item | Size | Done when |
@@ -400,8 +400,7 @@ from Confab's F83. [ADR 0011](adr/0011-key-format-hint.md), interface A19.
 ## M15 — Sealed fields (`seal`)
 
 **Goal:** an app keeps a secret field in its database, sealed under a key from
-configuration, and rotates the key. Asked for in neozp#31, from ZaynPay's
-FN-25. [ADR 0012](adr/0012-sealed-fields.md), interface A20.
+configuration, and rotates the key. Asked for in neozp#31. [ADR 0012](adr/0012-sealed-fields.md), interface A20.
 
 | ✓ | ID | Item | Size | Done when |
 |---|----|------|------|-----------|

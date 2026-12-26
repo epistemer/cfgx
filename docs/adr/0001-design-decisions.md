@@ -46,13 +46,13 @@ where the chosen option is specified.
 
 | Alternative | Why it was rejected | Related decision |
 |-------------|---------------------|-------------|
-| Struct tags as the source of truth | Tag-heavy config was painful in an earlier project (zp), and tags can't express typed defaults, Go-constant enums or tag interfaces | D2 |
+| Struct tags as the source of truth | Tag-heavy config is painful, and tags can't express typed defaults, Go-constant enums or tag interfaces | D2 |
 | A YAML schema file instead of a Go DSL | Enum types, constants and validators could only be named by strings, so nothing is checked at compile time | D1 |
 | Generating code that reads through viper | Keeps reflection and viper's case-insensitive keys, which fight generated code | D5 |
 | A global `runtime.Store` with raw `DB`, `Keys` and `Bucket` | Raw writes skip validation, history and live updates; a `*bbolt.Bucket` is only valid inside its transaction; the bucket doesn't list unstored defaults; the name clashes with Go's `runtime` | A1 |
 | logrus as a dependency of cfgx | Forces logrus on every user; logrus is in maintenance mode | A2 |
 | Flags and env pinning a key against the store | epistemer chose that the store wins over every other source | interface §4 |
-| An env-var reset escape hatch (`ZP_SETTINGS_RESET`) | Rejected by epistemer; recovery is `ResetX()`, `Store.Reset`, or an epoch bump | implementation §3.8 |
+| An env-var reset escape hatch (`SHOP_SETTINGS_RESET`) | Rejected by epistemer; recovery is `ResetX()`, `Store.Reset`, or an epoch bump | implementation §3.8 |
 | Provenance-based rules with shadowing | Value-based rules are simpler to explain and fix the same problems | A4 |
 
 ## Consequences

@@ -5,7 +5,7 @@
 | Date | 2026-11-11 |
 | Roadmap item | M9.4, cross-model review before merge |
 | Reviewer | Gemini 3.8 Flash (Medium), through agy's `adversarial_review` (session `6faa6a31-2fee-48b1-92ef-a5a2f419cc66`), about 331k tokens, on the diff, the new README and the two skeleton files the quickstart edits |
-| Scope | README, godoc examples for cfgx, dsl and store, the zp example's README |
+| Scope | README, godoc examples for cfgx, dsl and store, the backend example's README |
 | Result | 11 findings: 10 accepted and fixed, 1 rejected. The quickstart was rerun step by step after the fixes. |
 
 | ID | Severity | Finding | Resolution |

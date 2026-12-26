@@ -4,15 +4,15 @@
 |---|---|
 | Status | Accepted (2026-12-11), overturnable by epistemer |
 | Roadmap item | M15, the module `seal`, released as `seal/v0.1.0` |
-| Decided by | Claude, under neozp D19 (an additive change is the package's call). Asked for in [neozp#31](https://github.com/epistemer/neozp/issues/31), from ZaynPay's FN-25 |
+| Decided by | Claude, under neozp D19 (an additive change is the package's call). Asked for in [neozp#31](https://github.com/epistemer/neozp/issues/31) |
 
 ## Context
 
 Some apps keep secrets that must be in their database but never in the
-clear: a prepaid card's code, recovery material. The usual answer is
+clear: a voucher's code, recovery material. The usual answer is
 authenticated encryption with the row's identity as associated data, under a
 key kept outside the database. cfgx already holds that key, as a `Secret`, and
-nothing in neozp sealed a value with it, so ZaynPay wrote its own AES-GCM
+nothing in neozp sealed a value with it, so an app had to write its own AES-GCM
 helpers. neozp#31 asks for `Seal` and `Open`, a key id in each value so keys
 can rotate, and the key read from cfgx and never shown.
 

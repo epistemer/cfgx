@@ -46,7 +46,7 @@ There are two halves, connected by one contract, the **IR**:
 
    ```go
    package main
-   import ("os"; "github.com/epistemer/cfgx/dsl"; _ "zp/internal/settings/schema")
+   import ("os"; "github.com/epistemer/cfgx/dsl"; _ "shop/internal/settings/schema")
    func main() { dsl.Export(os.Stdout) }
    ```
 
@@ -82,7 +82,7 @@ Each constructor captures:
 
 | Concept | How it's captured |
 |---------|-------------------|
-| Key type | `reflect.Type` → import path + name (`models.ZpTaskExecutionMode`, `time.Duration`) |
+| Key type | `reflect.Type` → import path + name (`models.TaskExecutionMode`, `time.Duration`) |
 | Default | literal (int, bool, float), canonical text (Duration, Enum, `Text` types via `MarshalText`), or a function reference |
 | `Validate(f)`, `DefaultFunc(f)`, `Complete(f)` | `runtime.FuncForPC(...).Name()` → package path + function name, under the rules below |
 | Enum values | canonical text of each value + Go type |
@@ -233,7 +233,7 @@ Settled while building it:
   warning is printed when the condition itself failed to load.
 - Rule problems are reported under the declaring group's path, naming keys
   relative to it and listing the source of each key that is set:
-  `auth: token and keys are mutually exclusive (token: env ZP_AUTH_TOKEN,
+  `auth: token and keys are mutually exclusive (token: env SHOP_AUTH_TOKEN,
   keys: config.yaml:22:9)`. The other messages are `at most one of a, b and c
   may be set`, `one of a and b must be set`, `only one of a and b may be set`,
   `a, b and c must be set together or not at all; a and c aren't set`, and
@@ -254,8 +254,8 @@ Settled while building it:
 - `.Alias("database.ssl_mode")` derives the old env var and flag from the old
   path, as for any key. The old flag is hidden from `--help`. In each layer
   the new name wins over an alias. Using an alias warns (`database.ssl_mode
-  is deprecated, use database.sslmode (config.yaml:9:3)`, `ZP_DATABASE_SSL_MODE
-  is deprecated, use ZP_DATABASE_SSLMODE`, `--database-ssl-mode is deprecated,
+  is deprecated, use database.sslmode (config.yaml:9:3)`, `SHOP_DATABASE_SSL_MODE
+  is deprecated, use SHOP_DATABASE_SSLMODE`, `--database-ssl-mode is deprecated,
   use --database-sslmode`), even when a higher layer overrides it; an alias
   set next to the new name warns that it is ignored.
 - `.Deprecated(msg)` warns `database.legacy is deprecated: <msg> (<source>)`
@@ -338,13 +338,13 @@ type values struct {
 	DBHost string
 	DBPort int
 	DBPassword cfgx.Secret
-	SchedulerExecMode models.ZpTaskExecutionMode
+	SchedulerExecMode models.TaskExecutionMode
 	// ...
 }
 
 var keys = [...]engine.Key[values]{
 	{
-		Path: "database.port", Env: "ZP_DATABASE_PORT", Flag: "database-port",
+		Path: "database.port", Env: "SHOP_DATABASE_PORT", Flag: "database-port",
 		Type: "int", Desc: "Database server port", DefaultText: "5432",
 		Schema:  `{"type":"integer","minimum":1,"maximum":65535}`,
 		Set:     func(v *values, r engine.Raw) error { return engine.Int(r, &v.DBPort) },
@@ -412,7 +412,7 @@ answers that from the merged value, so provenance plays no part. An env var
 that exists but is empty provides the empty value, which is how an operator
 clears a file value. `Required` uses the same test.
 
-Loading per command fixes a real bug in the old `zp` design: `migrate` must not
+Loading per command avoids a real bug of loading everything: `migrate` must not
 fail because the JWT key files are missing. Required checks, `SecretFile` reads
 and validation only run for the command's own keys. Unknown-key detection still
 uses the whole app's key set, so another command's keys are never reported as
@@ -443,11 +443,11 @@ unknown.
 **Env.**
 - `os.LookupEnv` is called only for known names, plus the `_FILE` variants for
   secrets.
-- At the end, the engine scans `os.Environ()` for unknown `ZP_*` names and warns
+- At the end, the engine scans `os.Environ()` for unknown `SHOP_*` names and warns
   about likely typos.
 - A variable that exists but is empty provides the empty value.
 - Secrets read from `_FILE` lose one trailing `\n` or `\r\n`. `SecretFile`
-  keeps the bytes exactly. Setting both `ZP_X` and `ZP_X_FILE` is an error.
+  keeps the bytes exactly. Setting both `SHOP_X` and `SHOP_X_FILE` is an error.
 - On Windows, env names are case-insensitive, so the unknown-name scan compares
   upper-cased names.
 
@@ -473,7 +473,7 @@ unknown.
     then read through a limit of max+1 bytes, since a file can grow after
     `Stat`. Messages name the path and the source, never the contents.
   - An empty `<ENV>_FILE` names no file, so it counts as not set: a
-    deployment's `_FILE` can be overridden with `ZP_X_FILE=` and `ZP_X=...`.
+    deployment's `_FILE` can be overridden with `SHOP_X_FILE=` and `SHOP_X=...`.
     Aliases get `_FILE` variants too, and every `_FILE` name is a known env
     var for the unknown-name scan. The generator checks `_FILE` names for
     collisions with other keys' env vars.
@@ -515,7 +515,7 @@ unknown.
   - Flags record every occurrence (`rawValue` keeps them all), and the engine
     splits each occurrence, an env var, or a single value in the config file
     as one CSV record (`encoding/csv`, spaces after a comma dropped): `--tag a
-    --tag b,c` and `ZP_TAG='a, "b,c"'` both work. A list in the config file
+    --tag b,c` and `SHOP_TAG='a, "b,c"'` both work. A list in the config file
     gives its items as they are, commas included; a map gives `key=value`
     items for `StringMap`. Items must be single values: a null, list or map
     item is a problem at its own position.
@@ -742,7 +742,7 @@ unknown.
 
 **Config file discovery.**
 1. `--config` (persistent flag, added by `BindRoot`)
-2. `ZP_CONFIG`
+2. `SHOP_CONFIG`
 3. the search paths from `App.ConfigFile`, in order. `$VAR`s are expanded, and a
    path whose variable is unset or empty is skipped (`$HOME` comes from
    `os.UserHomeDir`). In each directory, `<basename>.yaml`, `.yml` and `.json`
@@ -754,9 +754,9 @@ error.
 
 **[decided, M3]** Details settled while building it:
 - An app without `ConfigFile` reads no file: it has no `--config` flag, and
-  `ZP_CONFIG` is just an unknown env var.
-- A `--config` that was passed decides, even when empty, so `ZP_CONFIG` isn't
-  consulted; an empty `--config` or `ZP_CONFIG` means "search as usual".
+  `SHOP_CONFIG` is just an unknown env var.
+- A `--config` that was passed decides, even when empty, so `SHOP_CONFIG` isn't
+  consulted; an empty `--config` or `SHOP_CONFIG` means "search as usual".
 - The explicit path's extension must name an accepted format (compared
   ignoring case), and it must be a regular file. In a search path, a directory that happens to be named
   `config.yaml` is skipped.
@@ -766,7 +766,7 @@ error.
   where a group's map belongs) is a problem only if that layer wins, like any
   other bad value. A shape problem above several keys is reported once.
 - Not finding or not parsing the file is a plain error, printed as
-  `zp: the config file is invalid: config.yaml:3:3: …`, because nothing else
+  `shop: the config file is invalid: config.yaml:3:3: …`, because nothing else
   can be checked without it. Every other problem is collected into
   `cfgx.Errors`.
 - On a configuration error the binder prints `<root name>: <problems>`
@@ -774,14 +774,14 @@ error.
   `Error:` nor the usage text; warnings follow the problems, as in interface
   §8. `Execute` still returns the error.
 - A required key that isn't set says how to set it:
-  `database.name: is required; set --database-name, ZP_DATABASE_NAME or
+  `database.name: is required; set --database-name, SHOP_DATABASE_NAME or
   database.name in the config file`. If a layer set it to the zero value, the
   problem names that layer, never the value: `is required, but is empty (env
-  ZP_DATABASE_NAME)`, or `is required, but is set to the zero value` for text
+  SHOP_DATABASE_NAME)`, or `is required, but is set to the zero value` for text
   such as `0`. `Required` with a non-zero default is allowed and useful: an
   empty env var or flag clears the default (A4).
-- The unknown-env warning reads `unknown environment variable ZP_DATABSE_HOST;
-  did you mean ZP_DATABASE_HOST?`. Warnings carry slog attributes (`key` and
+- The unknown-env warning reads `unknown environment variable SHOP_DATABSE_HOST;
+  did you mean SHOP_DATABASE_HOST?`. Warnings carry slog attributes (`key` and
   `source`, or `env`) for custom loggers; the default handler prints only the
   message.
 - Suggestions use optimal string alignment distance, with a limit that grows
@@ -853,7 +853,7 @@ type Secret struct{ reveal func() string } // a closure: reflection can't read i
   injected `Store()` (amendment A1, interface §7.3).
 - The store wins over flag, env, file and default (interface §4).
 - An invalid stored value is ignored with a warning, and its record is kept.
-- An env-var reset escape hatch (`ZP_SETTINGS_RESET=...`) was rejected on
+- An env-var reset escape hatch (`SHOP_SETTINGS_RESET=...`) was rejected on
   2026-11-07. Recovery from a bad stored value goes through the application
   (`ResetX()` or `Store.Reset`), or through a release that bumps the key's epoch.
 
@@ -990,10 +990,10 @@ unchanged. Stored values are limited to 64 KiB each.
 
 **Shadow warnings.** At startup, every stored value that hides a flag or env
 value produces a log line:
-`auth.otp.length: stored value 8 (admin@zp, 2026-11-02) overrides env ZP_AUTH_OTP_LENGTH=6`.
+`auth.otp.length: stored value 8 (admin@shop, 2026-11-02) overrides env SHOP_AUTH_OTP_LENGTH=6`.
 `config explain` and `Store.List()` show both values.
 
-**Sharing the file.** The app uses `Store().DB()` for its own buckets; zp keeps
+**Sharing the file.** The app uses `Store().DB()` for its own buckets, and may keep
 its existing data in the same file. The app must not write inside the `cfgx`
 bucket. Nothing can enforce that, but a record that fails to decode is ignored
 with a warning.
@@ -1047,7 +1047,7 @@ cfgx/cmd/cfgx/         generator CLI: gen, gen --check, diff, init
 cfgx/internal/ir/      IR types (shared by dsl and the generator)
 cfgx/internal/gen/     templates + emitters
 cfgx/internal/node/    format-agnostic node tree + YAML/JSON builders
-cfgx/examples/zp/      the zp schema from interface.md, an end-to-end acceptance test
+cfgx/examples/zp/      the backend schema from interface.md, an end-to-end acceptance test
 ```
 
 **[proposed]** Use a single Go module for now. Programs link only the packages
