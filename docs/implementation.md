@@ -317,7 +317,7 @@ These all run on the IR before anything is written:
   code ([ADR 0008](adr/0008-labels-as-data.md)). `Build` fills `L10n` in group
   order (group, its keys, each key's enum values) and claims the variable
   names, `L10n` and `l10n`, which i18n's `labels` generator declares in the
-  same package when genx runs it. cfgx never imports i18n. `examples/zp`
+  same package when genx runs it. cfgx never imports i18n. `examples/backend`
   generates through genx; its test loads a real translator over the labels,
   and another shows the file genx writes has the declarations `App.I18n()`
   wrote (A13, removed in M11.2, never released).
@@ -684,7 +684,7 @@ unknown.
   missing; with `-artifacts -` it checks only the code.
   `cfgxtest.AssertGenerated(t)` finds the package's `//go:generate` line
   that runs `cfgx gen`, and runs it with `-check` added after `gen`, so it
-  checks exactly what `go generate` would write. `examples/zp` calls it, so
+  checks exactly what `go generate` would write. `examples/backend` calls it, so
   the examples test, which runs the example's tests, fails on a stale file
   twice over.
 - **[decided, M6.3]** `cfgx diff old.lock [new.lock]` (new defaults to the
@@ -1047,7 +1047,7 @@ cfgx/cmd/cfgx/         generator CLI: gen, gen --check, diff, init
 cfgx/internal/ir/      IR types (shared by dsl and the generator)
 cfgx/internal/gen/     templates + emitters
 cfgx/internal/node/    format-agnostic node tree + YAML/JSON builders
-cfgx/examples/zp/      the backend schema from interface.md, an end-to-end acceptance test
+cfgx/examples/backend/      the backend schema from interface.md, an end-to-end acceptance test
 ```
 
 **[proposed]** Use a single Go module for now. Programs link only the packages
@@ -1073,7 +1073,7 @@ Runtime dependencies:
 | DSL → IR | unit tests on `dsl.Export` output |
 | IR checks | table tests: one bad schema per error, asserting message and schema line |
 | Generator | golden files under `testdata/` (`-update` flag) |
-| Generated code | the e2e module in `examples/zp` runs `go generate`, `go vet` and `go test`, and `cfgx gen --check` must be clean |
+| Generated code | the e2e module in `examples/backend` runs `go generate`, `go vet` and `go test`, and `cfgx gen --check` must be clean |
 | Engine | unit tests with hand-written tables; precedence matrix (every pair of layers); value-based rule tests; fuzzing for Duration, ByteSize, lists, maps and `k=v` parsing |
 | Secret | leak test suite (S5) |
 | Store | temp-file bbolt tests: locked file, read-only opens, missing file never created, per-key history sequences, concurrent writers under the race detector |

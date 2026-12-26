@@ -43,7 +43,7 @@ type Setting struct {
 	// back; a static key's value as config explain shows it, with secrets
 	// masked and URL passwords redacted.
 	Value  string
-	Source string // "store", "flag --port", "env ZP_DATABASE_HOST", "file config.yaml:7:9", "default" or "unset"
+	Source string // "store", "flag --port", "env SHOP_DATABASE_HOST", "file config.yaml:7:9", "default" or "unset"
 	// Shadowed are the sources a stored value hides.
 	Shadowed []string
 	Record   *Record // the stored record, if one applies

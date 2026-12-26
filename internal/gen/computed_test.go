@@ -42,7 +42,7 @@ func TestComputedRelativeOutFile(t *testing.T) {
 // and a command using both.
 func computedApp(dbComputed, schedComputed []string) *ir.App {
 	return &ir.App{
-		Version: ir.Version, Name: "zp", Desc: "Computed", EnvPrefix: "ZP",
+		Version: ir.Version, Name: "shop", Desc: "Computed", EnvPrefix: "SHOP",
 		Groups: []ir.Group{
 			{Name: "database", Desc: "Database", GoName: "DB", Computed: dbComputed, Keys: []ir.Key{
 				{Name: "host", Desc: "Host", Kind: ir.KindString},

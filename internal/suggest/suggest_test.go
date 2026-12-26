@@ -51,10 +51,10 @@ func TestClosest(t *testing.T) {
 			wantOK:     true,
 		},
 		{
-			name:       "ZP_DATABSE_HOST to ZP_DATABASE_HOST",
-			input:      "ZP_DATABSE_HOST",
-			candidates: []string{"ZP_DATABASE_HOST", "ZP_DATABASE_PORT"},
-			want:       "ZP_DATABASE_HOST",
+			name:       "SHOP_DATABSE_HOST to SHOP_DATABASE_HOST",
+			input:      "SHOP_DATABSE_HOST",
+			candidates: []string{"SHOP_DATABASE_HOST", "SHOP_DATABASE_PORT"},
+			want:       "SHOP_DATABASE_HOST",
 			wantOK:     true,
 		},
 		{
@@ -362,7 +362,7 @@ func TestDistanceSymmetric(t *testing.T) {
 		{"prot", "port"},
 		{"h\u00e9llo", "hello"},
 		{"caf\u00e9", "cafe"},
-		{"ZP_DATABSE_HOST", "ZP_DATABASE_HOST"},
+		{"SHOP_DATABSE_HOST", "SHOP_DATABASE_HOST"},
 		{"database", "server"},
 		{"kitten", "sitting"},
 		{"rosettacode", "raisethysword"},

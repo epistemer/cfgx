@@ -262,7 +262,7 @@
   "name": "kinds",
   "searchPaths": [
     ".",
-    "$HOME/.zp"
+    "$HOME/.shop"
   ],
   "version": 21
 }

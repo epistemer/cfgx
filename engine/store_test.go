@@ -45,7 +45,7 @@ func put(t *testing.T, path string, recs map[string]string) {
 	defer b.Close()
 	var cs []storage.Change
 	for k, v := range recs {
-		r := storage.Record{Raw: v, UpdatedAt: time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC), UpdatedBy: "admin@zp"}
+		r := storage.Record{Raw: v, UpdatedAt: time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC), UpdatedBy: "admin@shop"}
 		cs = append(cs, storage.Change{Key: k, Record: &r, History: r})
 	}
 	if err := b.Apply(cs); err != nil {
@@ -95,7 +95,7 @@ func TestStoreLayer(t *testing.T) {
 	if o := res.Origins[1]; o[len(o)-1].Layer != LayerStore || o[len(o)-1].String() != "store" {
 		t.Errorf("origins %v", o)
 	}
-	if w := stWarnings(res); w != "rate: stored value 250 (admin@zp, 2026-11-02) overrides flag --rate=60" {
+	if w := stWarnings(res); w != "rate: stored value 250 (admin@shop, 2026-11-02) overrides flag --rate=60" {
 		t.Errorf("warnings %q", w)
 	}
 
@@ -265,15 +265,15 @@ func TestStoreReadOnly(t *testing.T) {
 
 func TestStoreSource(t *testing.T) {
 	day := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
-	env := []Origin{{Layer: LayerDefault}, {LayerEnv, "ZP_X"}, {LayerFlag, "--x"}}
+	env := []Origin{{Layer: LayerDefault}, {LayerEnv, "SHOP_X"}, {LayerFlag, "--x"}}
 	for _, c := range []struct {
 		r    storage.Record
 		want string
 	}{
-		{storage.Record{UpdatedAt: day, UpdatedBy: "admin@zp", Reason: "PCI review"}, `store (2026-11-02, admin@zp: "PCI review"), hides env ZP_X, flag --x`},
-		{storage.Record{UpdatedAt: day, Reason: "PCI review"}, `store (2026-11-02, "PCI review"), hides env ZP_X, flag --x`},
-		{storage.Record{UpdatedBy: "ops"}, `store (ops), hides env ZP_X, flag --x`},
-		{storage.Record{}, `store, hides env ZP_X, flag --x`},
+		{storage.Record{UpdatedAt: day, UpdatedBy: "admin@shop", Reason: "PCI review"}, `store (2026-11-02, admin@shop: "PCI review"), hides env SHOP_X, flag --x`},
+		{storage.Record{UpdatedAt: day, Reason: "PCI review"}, `store (2026-11-02, "PCI review"), hides env SHOP_X, flag --x`},
+		{storage.Record{UpdatedBy: "ops"}, `store (ops), hides env SHOP_X, flag --x`},
+		{storage.Record{}, `store, hides env SHOP_X, flag --x`},
 	} {
 		if got := storeSource(c.r, env); got != c.want {
 			t.Errorf("%+v: %q, want %q", c.r, got, c.want)
