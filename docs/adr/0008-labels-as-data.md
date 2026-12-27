@@ -126,7 +126,7 @@ level. The shape only gains optional fields within `v1`.
 
 ### Evidence
 
-On 2026-11-13 the 62 labels of `examples/zp` (48 with a variable) were
+On 2026-11-13 the 62 labels of `examples/backend` (48 with a variable) were
 copied by a script from the generated file into a `labels/v1` file, and
 rendered with one jq query and one Go template, the prototype of i18n's
 generator. The result has the same 117 lines of declarations as the
@@ -136,12 +136,12 @@ comments differ.
 ### Getting there
 
 `App.I18n()` has never been in a tagged release: `v0.1.0` predates A13. So
-there is no deprecation period, only an order that keeps `examples/zp`
+there is no deprecation period, only an order that keeps `examples/backend`
 building:
 
 1. **M11.1** adds `App.Labels()` and the labels file. `App.I18n()` keeps
    working until the next step.
-2. **M11.2** moves `examples/zp` to the driver and i18n's generator, checks
+2. **M11.2** moves `examples/backend` to the driver and i18n's generator, checks
    that the declarations didn't change, and then removes `App.I18n()`.
 3. No release is tagged between the two, so no tag ever carries `App.I18n()`.
 

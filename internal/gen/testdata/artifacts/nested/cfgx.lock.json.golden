@@ -63,7 +63,7 @@
   ],
   "configFile": "config",
   "desc": "Nested",
-  "envPrefix": "ZP",
+  "envPrefix": "SHOP",
   "groups": [
     {
       "desc": "Database connection",
@@ -188,7 +188,7 @@
   "initialisms": [
     "OTP"
   ],
-  "name": "zp",
+  "name": "shop",
   "rules": [
     {
       "group": "auth",
@@ -209,7 +209,7 @@
   ],
   "searchPaths": [
     ".",
-    "$HOME/.zp"
+    "$HOME/.shop"
   ],
   "tags": [
     {

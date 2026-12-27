@@ -37,7 +37,7 @@ func (k *key[K, T, G]) Flag(name string) K {
 	return k.self
 }
 
-// Env replaces the key's derived env var name, such as ZP_SERVER_PORT,
+// Env replaces the key's derived env var name, such as SHOP_SERVER_PORT,
 // whole: the app's prefix isn't added.
 func (k *key[K, T, G]) Env(name string) K {
 	k.env = name

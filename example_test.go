@@ -53,11 +53,11 @@ func ExampleSecret_Equal() {
 func ExampleErrors() {
 	var err error = cfgx.Errors{
 		{Key: "database.name", Message: "is required"},
-		{Key: "server.port", Message: `"http" is not an integer`, Source: "env ZP_SERVER_PORT"},
+		{Key: "server.port", Message: `"http" is not an integer`, Source: "env SHOP_SERVER_PORT"},
 	}
 	fmt.Println(err)
 	// Output:
 	// invalid configuration (2 problems)
 	//   database.name: is required
-	//   server.port: "http" is not an integer (env ZP_SERVER_PORT)
+	//   server.port: "http" is not an integer (env SHOP_SERVER_PORT)
 }

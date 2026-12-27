@@ -50,7 +50,7 @@ func WithFile(path string) Option {
 // the store's Update and Reset.
 type WriteOption func(*opts.Write)
 
-// By records who made a change, such as "admin@zp", in the store's history.
+// By records who made a change, such as "admin@shop", in the store's history.
 func By(who string) WriteOption {
 	return func(w *opts.Write) { w.By = who }
 }

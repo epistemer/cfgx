@@ -1,11 +1,11 @@
-# Review 0018: Gemini review of M5.8 (examples/zp)
+# Review 0018: Gemini review of M5.8 (examples/backend)
 
 | | |
 |---|---|
 | Date | 2026-11-09 |
 | Roadmap item | M5.8, cross-model review before merge |
 | Reviewer | Gemini 3.8 Flash (Medium), through agy's `adversarial_review` (session `55354103-5440-4340-b534-35e3367afd68`), about 171k tokens, told to read only the diff. Medium, since the change is example code and a test harness |
-| Scope | M5.8 by Claude: `examples/zp` (schema, stubs, `scope_test.go`) and `internal/e2e/examples_test.go`, which builds every example |
+| Scope | M5.8 by Claude: `examples/backend` (schema, stubs, `scope_test.go`) and `internal/e2e/examples_test.go`, which builds every example |
 | Result | 6 findings: 5 accepted and fixed, 1 rejected. |
 
 | ID | Severity | Finding | Resolution |

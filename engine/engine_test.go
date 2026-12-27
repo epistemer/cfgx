@@ -446,8 +446,8 @@ func TestExpandHome(t *testing.T) {
 	if err != nil {
 		t.Skip("no home directory")
 	}
-	got, ok := expand("$HOME/.zp", func(string) (string, bool) { return "", false })
-	if !ok || got != home+"/.zp" {
+	got, ok := expand("$HOME/.shop", func(string) (string, bool) { return "", false })
+	if !ok || got != home+"/.shop" {
 		t.Errorf("got %q, %v", got, ok)
 	}
 }

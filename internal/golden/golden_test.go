@@ -36,7 +36,7 @@ func TestAssertCRLFInGoldenFile(t *testing.T) {
 
 func TestAssertMismatch(t *testing.T) {
 	goldenPath := filepath.Join("testdata", "sample.golden")
-	got := []byte("# Sample golden file for internal/golden tests.\napp: zp\nserver:\n  host: 0.0.0.0\n  port: 8080\n")
+	got := []byte("# Sample golden file for internal/golden tests.\napp: shop\nserver:\n  host: 0.0.0.0\n  port: 8080\n")
 
 	spy := &spyTB{TB: t}
 	runWithSpy(spy, func() {

@@ -10,7 +10,7 @@ import (
 func str(s string) *string { return &s }
 
 func app(keys ...ir.Key) *ir.App {
-	return &ir.App{Name: "zp", EnvPrefix: "ZP", Groups: []ir.Group{{Name: "db", Keys: keys}}}
+	return &ir.App{Name: "shop", EnvPrefix: "SHOP", Groups: []ir.Group{{Name: "db", Keys: keys}}}
 }
 
 func enum(texts ...string) []ir.EnumValue {
@@ -39,7 +39,7 @@ func TestDiff(t *testing.T) {
 		{"required key added", app(port), app(port, with(mode, func(k *ir.Key) { k.Required = true })), Breaking, "db.mode", "added, and required"},
 		{"env override changed", app(port), app(with(port, func(k *ir.Key) { k.Env = "PGPORT" })), Breaking, "db.port", `env var override changed from "" to "PGPORT"`},
 		{"source dropped", app(port), app(with(port, func(k *ir.Key) { k.Sources = []string{"env", "file"} })), Breaking, "db.port", "can no longer come from the command line"},
-		{"env prefix", app(port), &ir.App{Name: "zp", EnvPrefix: "ZAYN", Groups: app(port).Groups}, Breaking, "app", "env prefix changed from ZP to ZAYN"},
+		{"env prefix", app(port), &ir.App{Name: "shop", EnvPrefix: "STORE", Groups: app(port).Groups}, Breaking, "app", "env prefix changed from SHOP to STORE"},
 		{"default changed", app(port), app(with(port, func(k *ir.Key) { k.Default = str("6432") })), Behaviour, "db.port", `default changed from "5432" to "6432"`},
 		{"default removed", app(port), app(with(port, func(k *ir.Key) { k.Default = nil })), Behaviour, "db.port", `default changed from "5432" to no default`},
 		{"default none", app(with(port, func(k *ir.Key) { k.Default = nil })), app(with(port, func(k *ir.Key) { k.Default = str("none") })), Behaviour, "db.port", `default changed from no default to "none"`},

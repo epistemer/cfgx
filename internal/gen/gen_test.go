@@ -67,7 +67,7 @@ func TestGolden(t *testing.T) {
 func nested() *ir.App {
 	empty := ""
 	return &ir.App{
-		Version: ir.Version, Name: "zp", Desc: "Nested", EnvPrefix: "ZP",
+		Version: ir.Version, Name: "shop", Desc: "Nested", EnvPrefix: "SHOP",
 		Initialisms: []string{"OTP"},
 		Groups: []ir.Group{
 			{Name: "database", Desc: "Database connection", GoName: "DB", Keys: []ir.Key{
@@ -132,12 +132,12 @@ func TestNestedGolden(t *testing.T) {
 		byPath[k.Path] = k
 	}
 	for path, want := range map[string][3]string{
-		"database.host":       {"DBHost", "--database-host", "ZP_DATABASE_HOST"},
-		"server.port":         {"ServerPort", "--port", "ZP_SERVER_PORT"},
-		"server.tls.enabled":  {"ServerTLSEnabled", "--tls-enabled", "ZP_SERVER_TLS_ENABLED"},
-		"scheduler.retry.max": {"SchedulerRetryMax", "--scheduler-retry-max", "ZP_SCHEDULER_RETRY_MAX"},
-		"auth.otp.length":     {"AuthOTPLength", "--auth-otp-length", "ZP_AUTH_OTP_LENGTH"},
-		"scheduler.workers":   {"SchedulerWorkers", "--scheduler-workers", "ZP_SCHEDULER_WORKERS"},
+		"database.host":       {"DBHost", "--database-host", "SHOP_DATABASE_HOST"},
+		"server.port":         {"ServerPort", "--port", "SHOP_SERVER_PORT"},
+		"server.tls.enabled":  {"ServerTLSEnabled", "--tls-enabled", "SHOP_SERVER_TLS_ENABLED"},
+		"scheduler.retry.max": {"SchedulerRetryMax", "--scheduler-retry-max", "SHOP_SCHEDULER_RETRY_MAX"},
+		"auth.otp.length":     {"AuthOTPLength", "--auth-otp-length", "SHOP_AUTH_OTP_LENGTH"},
+		"scheduler.workers":   {"SchedulerWorkers", "--scheduler-workers", "SHOP_SCHEDULER_WORKERS"},
 		"to.address":          {"ToAddress", "--to-address", ""},
 		"down":                {"Down", "--down", ""},
 		"steps":               {"Steps", "--steps", ""},
@@ -860,7 +860,7 @@ func TestRuleOnRenamedKey(t *testing.T) {
 func TestArtifactsGolden(t *testing.T) {
 	for name, app := range map[string]*ir.App{"nested": nested(), "kinds": allKinds()} {
 		t.Run(name, func(t *testing.T) {
-			app.ConfigFile, app.SearchPaths = "config", []string{".", "$HOME/.zp"}
+			app.ConfigFile, app.SearchPaths = "config", []string{".", "$HOME/.shop"}
 			m, err := Build(app, "settings")
 			if err != nil {
 				t.Fatal(err)

@@ -23,7 +23,7 @@ type Alias struct {
 // Key describes one setting. Generated code builds a table of them.
 type Key[V any] struct {
 	Path        string // file key, e.g. database.port
-	Env         string // env var, e.g. ZP_DATABASE_PORT
+	Env         string // env var, e.g. SHOP_DATABASE_PORT
 	Flag        string // flag name, e.g. database-port
 	Short       string // one-letter short flag, or ""
 	Type        string // label in --help: int, string, bool
@@ -116,7 +116,7 @@ type Key[V any] struct {
 
 // App describes the whole application. Generated code declares one.
 type App[V any] struct {
-	EnvPrefix string // e.g. ZP; env vars are ZP_...
+	EnvPrefix string // e.g. SHOP; env vars are SHOP_...
 	// ConfigFile is the config file's basename without extension; "" means
 	// the app reads no config file, and has no --config flag.
 	ConfigFile  string

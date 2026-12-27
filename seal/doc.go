@@ -1,5 +1,5 @@
 // Package seal stores a secret field in a database without storing it in the
-// clear: a prepaid card's code, a provider's credentials, recovery material.
+// clear: a voucher's code, a service's credentials, recovery material.
 //
 // A value is sealed with AES-256-GCM under a key held outside the database,
 // in configuration as a [cfgx.Secret]. The field's name and the row's identity

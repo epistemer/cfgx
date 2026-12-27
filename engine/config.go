@@ -356,7 +356,7 @@ func (t *textTable) Flush() error {
 // storeSource is explain's source for a stored value: when, who and why,
 // and the sources it hides.
 //
-//	store (2026-11-02, admin@zp: "PCI review"), hides env ZP_AUTH_OTP_LENGTH
+//	store (2026-11-02, admin@shop: "PCI review"), hides env SHOP_AUTH_OTP_LENGTH
 func storeSource(r storage.Record, below []Origin) string {
 	var parts []string
 	if !r.UpdatedAt.IsZero() {

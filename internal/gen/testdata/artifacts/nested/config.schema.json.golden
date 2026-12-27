@@ -162,6 +162,6 @@
       "type": "object"
     }
   },
-  "title": "zp configuration",
+  "title": "shop configuration",
   "type": "object"
 }

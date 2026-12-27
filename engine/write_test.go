@@ -84,14 +84,14 @@ func setRate(n int) func(*Edits[wrVals]) error {
 func TestWriteAndReset(t *testing.T) {
 	w := loadWriter(t, writeApp(t.TempDir()), map[string]string{"WT_RATE": "50"})
 	ctx := context.Background()
-	if err := w.Write(ctx, setRate(200), cfgx.By("admin@zp"), cfgx.Reason("Black Friday")); err != nil {
+	if err := w.Write(ctx, setRate(200), cfgx.By("admin@shop"), cfgx.Reason("Black Friday")); err != nil {
 		t.Fatal(err)
 	}
 	if r := w.Snapshot().Load().Rate; r != 200 {
 		t.Errorf("rate %d after the write", r)
 	}
 	recs, _, _ := w.backend.Records()
-	if r := recs["rate"]; r.Raw != "200" || r.Epoch != 2 || r.UpdatedBy != "admin@zp" || r.Reason != "Black Friday" || r.UpdatedAt.IsZero() {
+	if r := recs["rate"]; r.Raw != "200" || r.Epoch != 2 || r.UpdatedBy != "admin@shop" || r.Reason != "Black Friday" || r.UpdatedAt.IsZero() {
 		t.Errorf("record %+v", r)
 	}
 	if o := w.res.Origins[1]; o[len(o)-1].Layer != LayerStore {

@@ -26,7 +26,7 @@ func open(t *testing.T, path string, o storage.Options) storage.Backend {
 }
 
 func TestOpenApplyHistory(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "zp.db")
+	path := filepath.Join(t.TempDir(), "shop.db")
 	b := open(t, path, storage.Options{Timeout: time.Second})
 	if runtime.GOOS != "windows" {
 		if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != 0o600 {
@@ -70,7 +70,7 @@ func TestOpenApplyHistory(t *testing.T) {
 }
 
 func TestHistoryIsCapped(t *testing.T) {
-	b := open(t, filepath.Join(t.TempDir(), "zp.db"), storage.Options{Timeout: time.Second})
+	b := open(t, filepath.Join(t.TempDir(), "shop.db"), storage.Options{Timeout: time.Second})
 	var batch []storage.Change
 	for i := 0; i < storage.MaxHistory+5; i++ {
 		r := storage.Record{Raw: "v", UpdatedAt: time.Now()}
@@ -89,7 +89,7 @@ func TestHistoryIsCapped(t *testing.T) {
 
 // Trimming several entries at once removes exactly the oldest ones.
 func TestTrimSeveral(t *testing.T) {
-	b := open(t, filepath.Join(t.TempDir(), "zp.db"), storage.Options{Timeout: time.Second})
+	b := open(t, filepath.Join(t.TempDir(), "shop.db"), storage.Options{Timeout: time.Second})
 	db := b.(*boltBackend).DB()
 	err := db.Update(func(tx *bolt.Tx) error {
 		h, err := tx.Bucket(rootBucket).Bucket(historyBucket).CreateBucketIfNotExists([]byte("k"))
@@ -122,7 +122,7 @@ func TestTrimSeveral(t *testing.T) {
 
 func TestLockedMissingAndBad(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "zp.db")
+	path := filepath.Join(dir, "shop.db")
 	open(t, path, storage.Options{Timeout: time.Second})
 	// The file is held: a second open waits for the timeout, then says so.
 	if _, err := Open(path, storage.Options{Timeout: 100 * time.Millisecond, ReadOnly: true}); !errors.Is(err, storage.ErrLocked) {
@@ -139,7 +139,7 @@ func TestLockedMissingAndBad(t *testing.T) {
 }
 
 func TestBadRecordAndNewerFormat(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "zp.db")
+	path := filepath.Join(t.TempDir(), "shop.db")
 	b := open(t, path, storage.Options{Timeout: time.Second})
 	// Something else wrote junk in the reserved bucket: it's left out.
 	db := b.(*boltBackend).DB()

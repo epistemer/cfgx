@@ -227,7 +227,7 @@ and the [README](README.md) has a quickstart.
 - `cfgx init <module>` creates a cobra app with a settings package,
   logrus and an slog bridge, `serve`, `config` and `version` commands, and
   graceful shutdown. It builds and runs with no edits.
-- Benchmarks against viper are in [examples/zp/bench](examples/zp/bench).
+- Benchmarks against viper are in [examples/backend/bench](examples/backend/bench).
 
 ### Known limits
 
