@@ -236,13 +236,13 @@ field's name and the row, with the key's id in each value so keys rotate.
 dsl.Secret("seal_keys", "Keys that seal stored codes").Required()
 
 // Field takes a plain string: declare each field's name once
-const fieldStockCode = "stock_codes.secret"
+const fieldVoucher = "vouchers.secret"
 
 keys, err := seal.Parse(s.SecretsSealKeys()) // at start-up
 if err != nil {
 	return err
 }
-codes := keys.Field(fieldStockCode) // once per field; keep the Field
+codes := keys.Field(fieldVoucher) // once per field; keep the Field
 
 // check err after each of these
 sealed, err := codes.Seal(rowID, []byte(plain)) // store in a bytea column

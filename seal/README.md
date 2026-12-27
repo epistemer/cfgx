@@ -8,7 +8,7 @@ with the key's id in each value so keys rotate.
 import "github.com/epistemer/cfgx/seal"
 
 keys, err := seal.Parse(cfg.Secrets().SealKeys()) // a cfgx.Secret: "2026-12:<base64>,2026-06:<base64>"
-codes := keys.Field("stock_codes.secret")         // once, at start-up
+codes := keys.Field("vouchers.secret")            // once, at start-up
 
 sealed, err := codes.Seal(row, []byte(code)) // store in a bytea column
 plain, err := codes.Open(row, sealed)

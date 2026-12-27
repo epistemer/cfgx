@@ -1047,7 +1047,7 @@ cfgx/cmd/cfgx/         generator CLI: gen, gen --check, diff, init
 cfgx/internal/ir/      IR types (shared by dsl and the generator)
 cfgx/internal/gen/     templates + emitters
 cfgx/internal/node/    format-agnostic node tree + YAML/JSON builders
-cfgx/examples/backend/      the backend schema from interface.md, an end-to-end acceptance test
+cfgx/examples/backend/ the backend schema from interface.md, an end-to-end acceptance test
 ```
 
 **[proposed]** Use a single Go module for now. Programs link only the packages
