@@ -139,7 +139,7 @@ func (r Keyring) IDs() []string {
 	return ids
 }
 
-// Field returns the field called name, such as "stock_codes.secret". The
+// Field returns the field called name, such as "vouchers.secret". The
 // name is bound to every value the field seals and every hash it makes, so
 // two fields never share a value or a hash. Field derives the field's keys,
 // so call it once per field, when the app starts.

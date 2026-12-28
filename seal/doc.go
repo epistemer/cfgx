@@ -12,7 +12,7 @@
 // A field is named once, when the app starts:
 //
 //	keys, err := seal.Parse(cfg.Secrets().SealKeys()) // "2026-12:<base64>,2026-06:<base64>"
-//	codes := keys.Field("stock_codes.secret")
+//	codes := keys.Field("vouchers.secret")
 //
 //	sealed, err := codes.Seal(row, []byte(code)) // store in a bytea column
 //	plain, err := codes.Open(row, sealed)

@@ -29,7 +29,7 @@ func ring(t *testing.T, spec string) *seal.Keyring {
 }
 
 func TestSealOpen(t *testing.T) {
-	f := ring(t, "k1:"+keyOf(1)).Field("stock_codes.secret")
+	f := ring(t, "k1:"+keyOf(1)).Field("vouchers.secret")
 	for _, plain := range [][]byte{nil, {}, []byte("1234-5678-9012"), bytes.Repeat([]byte("x"), 1<<16)} {
 		sealed, err := f.Seal("7/SER-1", plain)
 		if err != nil {
@@ -62,7 +62,7 @@ func TestEachSealIsNew(t *testing.T) {
 
 func TestBoundToRowAndField(t *testing.T) {
 	r := ring(t, "k1:"+keyOf(1))
-	codes, other := r.Field("stock_codes.secret"), r.Field("providers.credentials")
+	codes, other := r.Field("vouchers.secret"), r.Field("services.credentials")
 	sealed, err := codes.Seal("7", []byte("code"))
 	if err != nil {
 		t.Fatal(err)
